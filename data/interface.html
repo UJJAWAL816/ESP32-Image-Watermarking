@@ -1,0 +1,3519 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1117">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ESP Watermarking">
+  <title>ESP Watermarking</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.ico" sizes="48x48 32x32 16x16">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #21262d;
+      --border: rgba(240, 246, 252, 0.1);
+      --border2: rgba(240, 246, 252, 0.16);
+      --accent: #2f81f7;
+
+      --success: #3fb950;
+      --warn: #d29922;
+      --danger: #f85149;
+      --text: #e6edf3;
+      --muted: #7d8590;
+      --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+      --sans: system-ui, sans-serif;
+      --r: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 228px 1fr;
+      grid-template-rows: 56px 1fr;
+      height: 100vh;
+    }
+
+    .topbar {
+      grid-column: 1/-1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 0;
+      overflow-y: auto;
+    }
+
+    .main {
+      overflow-y: auto;
+      padding: 28px;
+    }
+
+    .logo {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .logo span {
+      color: var(--accent);
+    }
+
+    .conn-row {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background .3s;
+    }
+
+    .dot.ok {
+      background: var(--success);
+    }
+
+    .dot.err {
+      background: var(--danger);
+    }
+
+    .conn-row input {
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: var(--r);
+      font-size: 13px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color .12s, box-shadow .12s;
+    }
+
+    .conn-row input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.15);
+    }
+
+    .conn-row input.host {
+      width: 148px;
+    }
+
+    .conn-row input.port {
+      width: 56px;
+    }
+
+    .btn {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 7px 16px;
+      border-radius: var(--r);
+      cursor: pointer;
+      font-size: 14px;
+      transition: background .12s, border-color .12s;
+      white-space: nowrap;
+      font-family: var(--sans);
+      line-height: 1.4;
+    }
+
+    .btn:hover {
+      background: color-mix(in srgb, var(--surface2) 75%, white);
+      border-color: rgba(240, 246, 252, 0.24);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: #388bfd;
+      border-color: #388bfd;
+    }
+
+    .btn.sm {
+      padding: 4px 12px;
+      font-size: 13px;
+    }
+
+    .btn.danger {
+      background: transparent;
+      border-color: var(--border2);
+      color: var(--danger);
+    }
+
+    .btn.danger:hover {
+      background: rgba(248, 81, 73, 0.08);
+      border-color: rgba(248, 81, 73, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .nav-section {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 14px 18px 5px;
+      letter-spacing: 0.02em;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 18px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 14px;
+      border: none;
+      border-left: 2px solid transparent;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: color .1s, background .1s;
+    }
+
+    .nav-item:hover {
+      background: rgba(177, 186, 196, 0.05);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: rgba(47, 129, 247, 0.08);
+      color: var(--text);
+      border-left-color: var(--accent);
+    }
+
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .storage-wrap {
+      margin: auto 14px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px 14px;
+    }
+
+    .storage-lbl {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+    }
+
+    .storage-bar {
+      height: 3px;
+      background: var(--surface2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .storage-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .4s;
+    }
+
+    .storage-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      gap: 12px;
+    }
+
+    .sec-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .sec-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 20px 22px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    /* Tabs */
+    .wm-tabs {
+      display: flex;
+      gap: 0;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .wm-tab {
+      padding: 8px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      transition: color .12s;
+      font-family: var(--sans);
+      margin-bottom: -1px;
+    }
+
+    .wm-tab.active {
+      border-bottom-color: var(--accent);
+      color: var(--text);
+    }
+
+    .wm-tab:hover:not(.active) {
+      color: var(--text);
+    }
+
+    /* Capacity meter */
+    .cap-bar-wrap {
+      background: var(--surface2);
+      border-radius: 2px;
+      height: 3px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+
+    .cap-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .3s;
+    }
+
+    .cap-label {
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .cap-label .over {
+      color: var(--danger);
+    }
+
+    /* Watermark result */
+    .wm-result {
+      background: rgba(63, 185, 80, 0.05);
+      border: 1px solid rgba(63, 185, 80, 0.2);
+      border-radius: var(--r);
+      padding: 16px 18px;
+      margin-top: 14px;
+      display: none;
+    }
+
+    .wm-result.show {
+      display: block;
+    }
+
+    .wm-result-label {
+      font-size: 13px;
+      color: var(--success);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .wm-result-text {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    .dropzone {
+      border: 1px dashed var(--border2);
+      border-radius: var(--r);
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      position: relative;
+    }
+
+    .dropzone:hover,
+    .dropzone.drag {
+      border-color: var(--accent);
+      background: rgba(47, 129, 247, 0.04);
+    }
+
+    .dropzone input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dz-icon {
+      width: 24px;
+      height: 24px;
+      margin: 0 auto 8px;
+      color: var(--muted);
+    }
+
+    .dz-text {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .dz-text strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .pipeline {
+      display: flex;
+      margin: 16px 0;
+    }
+
+    .ps {
+      flex: 1;
+      padding: 12px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-right: none;
+    }
+
+    .ps:first-child {
+      border-radius: var(--r) 0 0 var(--r);
+    }
+
+    .ps:last-child {
+      border-radius: 0 var(--r) var(--r) 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .ps.done {
+      border-color: rgba(63, 185, 80, 0.3);
+      background: rgba(63, 185, 80, 0.04);
+    }
+
+    .ps.active {
+      border-color: rgba(47, 129, 247, 0.4);
+      background: rgba(47, 129, 247, 0.06);
+    }
+
+    .ps.error {
+      border-color: rgba(248, 81, 73, 0.3);
+      background: rgba(248, 81, 73, 0.04);
+    }
+
+    .ps-num {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .ps-name {
+      font-size: 13px;
+      font-weight: 500;
+      margin: 3px 0;
+      color: var(--text);
+    }
+
+    .ps-status {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ps.done .ps-status {
+      color: var(--success);
+    }
+
+    .ps.active .ps-status {
+      color: var(--accent);
+    }
+
+    .ps.error .ps-status {
+      color: var(--danger);
+    }
+
+    .progress-wrap {
+      background: var(--surface2);
+      border-radius: 2px;
+      height: 4px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: width .3s;
+    }
+
+    .log {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.8;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .log-line {
+      color: var(--muted);
+    }
+
+    .log-line.info {
+      color: var(--text);
+    }
+
+    .log-line.ok {
+      color: var(--success);
+    }
+
+    .log-line.err {
+      color: var(--danger);
+    }
+
+    .log-line.warn {
+      color: var(--warn);
+    }
+
+    .file-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .file-table th {
+      text-align: left;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    .file-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .file-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .file-table tr:hover td {
+      background: var(--surface2);
+    }
+
+    .fname {
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .fsize {
+      color: var(--muted);
+      font-size: 13px;
+      font-family: var(--mono);
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .tag-pgm {
+      background: rgba(47, 129, 247, 0.12);
+      color: var(--accent);
+    }
+
+    .tag-dct {
+      background: rgba(125, 133, 144, 0.12);
+      color: var(--muted);
+    }
+
+    .tag-other {
+      background: rgba(125, 133, 144, 0.12);
+      color: var(--muted);
+    }
+
+    .grid2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .stat-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px 16px;
+    }
+
+    .stat-val {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: var(--r);
+      font-size: 14px;
+      outline: none;
+      font-family: var(--sans);
+      transition: border-color .12s, box-shadow .12s;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.15);
+    }
+
+    .field select option {
+      background: var(--surface2);
+    }
+
+    .field input[readonly] {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: default;
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 80px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .preview-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 260px;
+      display: block;
+    }
+
+    .no-prev {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .ts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      padding: 7px 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      margin-top: 10px;
+    }
+
+    .note-box {
+      background: rgba(210, 153, 34, 0.06);
+      border: 1px solid rgba(210, 153, 34, 0.25);
+      border-radius: var(--r);
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--warn);
+      line-height: 1.7;
+      margin-bottom: 14px;
+    }
+
+    code {
+      font-family: var(--mono);
+      background: var(--surface2);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+
+    .frame-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .frame-thumb {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+    }
+
+    .frame-thumb canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .frame-thumb-lbl {
+      padding: 5px 8px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    details {
+      margin-bottom: 14px;
+    }
+
+    summary {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 12px 16px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    summary:hover {
+      background: var(--surface2);
+      color: var(--text);
+    }
+
+    details[open] summary {
+      border-radius: var(--r) var(--r) 0 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    details[open] summary::after {
+      content: '▲';
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    summary::after {
+      content: '▼';
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .details-body {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 var(--r) var(--r);
+      padding: 18px 22px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 20px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .toast-item {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      padding: 10px 16px;
+      font-size: 14px;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .toast-item.ok {
+      border-color: rgba(63, 185, 80, 0.35);
+    }
+
+    .toast-item.err {
+      border-color: rgba(248, 81, 73, 0.35);
+    }
+
+    .toast-item.warn {
+      border-color: rgba(210, 153, 34, 0.35);
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        grid-template-columns: 1fr;
+        grid-template-rows: calc(56px + env(safe-area-inset-top, 0px)) 1fr calc(76px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .topbar {
+        padding: env(safe-area-inset-top, 0px) 14px 0;
+        gap: 8px;
+      }
+
+      .conn-row input.host {
+        width: 110px;
+      }
+
+      .conn-row input.port {
+        width: 46px;
+      }
+
+      #conn-label {
+        display: none;
+      }
+
+      .sidebar {
+        grid-row: 3;
+        flex-direction: row;
+        border-right: none;
+        border-top: 1px solid var(--border);
+        background: var(--surface);
+        padding: 0 0 env(safe-area-inset-bottom, 0px);
+        justify-content: space-evenly;
+        overflow-x: hidden;
+      }
+
+      .main {
+        grid-row: 2;
+        padding: 16px;
+      }
+
+      .nav-section {
+        display: none;
+      }
+
+      .storage-wrap {
+        display: none;
+      }
+
+      .nav-item {
+        flex: 0 1 72px;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 4px 6px;
+        border-left: none !important;
+        border-top: none !important;
+        justify-content: center;
+        align-items: center;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+
+      .nav-item.active {
+        background: transparent;
+        color: var(--accent);
+      }
+
+      .nav-item svg {
+        width: 26px;
+        height: 26px;
+      }
+
+      .grid2 {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .pipeline {
+        flex-direction: column;
+      }
+
+      .ps {
+        border-right: 1px solid var(--border) !important;
+        border-radius: 0 !important;
+        border-bottom: none;
+      }
+
+      .ps:last-child {
+        border-bottom: 1px solid var(--border);
+        border-radius: 0 0 var(--r) var(--r) !important;
+      }
+
+      .ps:first-child {
+        border-radius: var(--r) var(--r) 0 0 !important;
+      }
+
+      .sec-head {
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      #toast {
+        bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+        right: 12px;
+        left: 12px;
+      }
+
+      .toast-item {
+        min-width: 0;
+        width: 100%;
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="logo">ESP Watermarking<span></span></div>
+      <div class="conn-row">
+        <div class="dot" id="conn-dot"></div>
+        <span id="conn-label" style="font-size:12px;color:var(--muted);min-width:82px;">disconnected</span>
+        <input class="host" type="text" id="esp-host" value="192.168.4.1" spellcheck="false">
+        <input class="port" type="text" id="esp-port" value="80">
+        <button class="btn" onclick="checkHealth()">connect</button>
+      </div>
+    </header>
+
+    <nav class="sidebar">
+      <div class="nav-section">Watermark</div>
+      <button class="nav-item active" onclick="showPage('embed',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 5v14M5 12l7-7 7 7" />
+        </svg>
+        Embed
+      </button>
+      <button class="nav-item" onclick="showPage('extract',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 19V5M5 12l7 7 7-7" />
+        </svg>
+        Extract
+      </button>
+      <div class="nav-section">Tools</div>
+      <button class="nav-item" onclick="showPage('dct',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+        </svg>
+        DCT
+      </button>
+      <button class="nav-item" onclick="showPage('files',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+        </svg>
+        Files
+      </button>
+      <button class="nav-item" onclick="showPage('settings',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.07 4.93a10 10 0 0 1 0 14.14M16.24 7.76a6 6 0 0 1 0 8.49M4.93 4.93a10 10 0 0 0 0 14.14M7.76 7.76a6 6 0 0 0 0 8.49" />
+        </svg>
+        Settings
+      </button>
+      <div class="storage-wrap">
+        <div class="storage-lbl"><span>SPIFFS</span><span id="storage-pct">—</span></div>
+        <div class="storage-bar">
+          <div class="storage-fill" id="storage-fill" style="width:0%"></div>
+        </div>
+        <div class="storage-sub" id="storage-text">connect to ESP32</div>
+      </div>
+    </nav>
+
+    <main class="main">
+
+      <!-- ══ EMBED ══ -->
+      <div class="page active" id="page-embed">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Embed Watermark</div>
+            <div class="sec-sub">Hide text inside an image or video via DCT coefficients</div>
+          </div>
+          <button class="btn primary" id="embed-run-btn" onclick="runEmbedDispatch()">run pipeline</button>
+        </div>
+
+        <!-- Mode switcher -->
+        <div class="wm-tabs" style="margin-bottom:16px;">
+          <button class="wm-tab active" id="embed-mode-img" onclick="setEmbedInputMode('image')">Image</button>
+          <button class="wm-tab" id="embed-mode-vid" onclick="setEmbedInputMode('video')">Video</button>
+        </div>
+
+        <!-- ── Image input ── -->
+        <div id="embed-image-section">
+          <div class="card">
+            <div class="card-title">Input Image</div>
+            <div class="dropzone" id="dropzone-embed">
+              <input type="file" id="file-embed" accept="*/*" onchange="handleEmbedImage(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop image here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">PNG, PGM, JPG, BMP</div>
+            </div>
+            <div id="embed-img-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="preview-box" id="embed-preview-box"><span class="no-prev">no preview</span></div>
+                <div>
+                  <div class="stat-card" style="margin-bottom:10px;">
+                    <div class="stat-val" id="embed-fname-disp" style="font-size:13px;word-break:break-all;">—</div>
+                    <div class="stat-label">filename</div>
+                  </div>
+                  <div class="grid2">
+                    <div class="stat-card">
+                      <div class="stat-val" id="embed-ftype-disp">—</div>
+                      <div class="stat-label">type</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-val" id="embed-fsize-disp">—</div>
+                      <div class="stat-label">size</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Output Options</div>
+            <div class="grid2">
+              <div class="field">
+                <label>Width × Height (px)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="embed-w" value="768" min="8" style="width:50%"
+                    oninput="syncEmbedMagick();updateCapacity()">
+                  <input type="number" id="embed-h" value="429" min="8" style="width:50%"
+                    oninput="syncEmbedMagick();updateCapacity()">
+                </div>
+              </div>
+              <div class="field"><label>ESP32 filename</label><input type="text" id="embed-out-name" value="frame.pgm"
+                  oninput="syncEmbedMagick()"></div>
+            </div>
+            <div class="field"><label>Equivalent ImageMagick command</label><input type="text" id="embed-magick-cmd"
+                readonly></div>
+          </div>
+        </div>
+
+        <!-- ── Video input ── -->
+        <div id="embed-video-section" style="display:none;">
+          <div class="card">
+            <div class="card-title">Input Video</div>
+            <div class="dropzone" id="dropzone-vid-embed">
+              <input type="file" id="file-vid-embed" accept="video/*" onchange="handleVidEmbedVideo(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop video here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">MP4, WebM, MOV</div>
+            </div>
+            <div id="vid-embed-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="stat-card">
+                  <div class="stat-val" id="ve-fname" style="font-size:12px;word-break:break-all;">—</div>
+                  <div class="stat-label">filename</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="ve-duration">—</div>
+                  <div class="stat-label">duration</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="ve-frames">—</div>
+                  <div class="stat-label">frames</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="ve-fsize">—</div>
+                  <div class="stat-label">file size</div>
+                </div>
+              </div>
+              <div class="frame-grid" id="ve-thumbs" style="margin-top:12px;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Video Options</div>
+            <div class="grid2">
+              <div class="field">
+                <label>Frame interval (s)</label>
+                <input type="number" id="ve-interval" value="60" min="0.1" step="0.1" oninput="updateVeFrameCount()">
+              </div>
+              <div class="field">
+                <label>Width × Height (px)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="ve-w" value="512" min="8" style="width:50%" oninput="updateCapacity()">
+                  <input type="number" id="ve-h" value="284" min="8" style="width:50%" oninput="updateCapacity()">
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label>Frame message format <span style="color:var(--muted);font-size:11px;">— {text} and {frame} are
+                  replaced</span></label>
+              <input type="text" id="ve-fmt" value="{text}:F{frame}" oninput="updateVePreview()">
+            </div>
+            <div style="margin-top:4px;">
+              <span style="font-size:11px;color:var(--muted);">Preview (frame 0): </span>
+              <code id="ve-fmt-preview" style="font-size:12px;color:var(--text);">—</code>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Shared: Watermark message ── -->
+        <div class="card">
+          <div class="card-title">Watermark Message</div>
+          <div class="wm-tabs" id="wm-mode-tabs">
+            <button class="wm-tab active" id="wm-tab-timestamp" onclick="setWmMode('timestamp')">Timestamp</button>
+            <button class="wm-tab" id="wm-tab-custom" onclick="setWmMode('custom')">Custom text</button>
+          </div>
+
+          <div id="wm-custom-panel" style="display:none;">
+            <div class="field" style="margin-bottom:6px;">
+              <label>Message to embed</label>
+              <textarea id="wm-custom-text" placeholder="Enter your watermark text…"
+                oninput="updateCapacity()"></textarea>
+            </div>
+            <div id="embed-img-capacity">
+              <div class="cap-label"><span>Characters used</span><span id="cap-count">0 / 0</span></div>
+              <div class="cap-bar-wrap">
+                <div class="cap-bar" id="cap-bar" style="width:0%"></div>
+              </div>
+              <div class="cap-label" style="margin-top:3px;"><span id="cap-detail" style="color:var(--muted);">Set image
+                  dimensions to see capacity</span></div>
+            </div>
+          </div>
+
+          <div id="wm-timestamp-panel">
+            <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:10px;">
+              Automatically embeds the current date &amp; time. Useful for proving when an image was distributed.
+            </p>
+            <div class="ts-badge"><span id="ts-text">—</span></div>
+            <div style="margin-top:10px;">
+              <div class="cap-label"><span>Timestamp length</span><span id="ts-cap-count">— / —</span></div>
+              <div class="cap-bar-wrap">
+                <div class="cap-bar" id="ts-cap-bar" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <div class="grid2">
+              <div class="field" style="margin-bottom:0;">
+                <label>Seed <span style="color:var(--muted);font-size:11px;">— must match on extraction</span></label>
+                <input type="number" id="wm-seed" value="42" min="0" max="4294967295" style="font-family:var(--mono);"
+                  oninput="document.getElementById('ve-seed').value=this.value">
+              </div>
+              <div class="field" id="ve-seed-mirror-row" style="margin-bottom:0;display:none;">
+                <label style="color:var(--muted);">Base watermark text <span
+                    style="font-size:11px;">(video)</span></label>
+                <input type="text" id="ve-wm-text" value="WM" placeholder="e.g. ACME">
+              </div>
+            </div>
+            <!-- hidden seed mirror for video pipeline -->
+            <input type="hidden" id="ve-seed" value="42">
+          </div>
+        </div>
+
+        <!-- ── Image pipeline ── -->
+        <div id="embed-img-pipeline-wrap">
+          <div class="card" id="embed-pipeline-card" style="display:none;">
+            <div class="card-title">Pipeline</div>
+            <div class="pipeline">
+              <div class="ps" id="eps-convert">
+                <div class="ps-num">01</div>
+                <div class="ps-name">Convert</div>
+                <div class="ps-status" id="eps-convert-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-upload">
+                <div class="ps-num">02</div>
+                <div class="ps-name">Upload</div>
+                <div class="ps-status" id="eps-upload-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-dct">
+                <div class="ps-num">03</div>
+                <div class="ps-name">DCT</div>
+                <div class="ps-status" id="eps-dct-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-encode">
+                <div class="ps-num">04</div>
+                <div class="ps-name">Encode</div>
+                <div class="ps-status" id="eps-encode-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-embed">
+                <div class="ps-num">05</div>
+                <div class="ps-name">Embed</div>
+                <div class="ps-status" id="eps-embed-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-idct">
+                <div class="ps-num">06</div>
+                <div class="ps-name">IDCT</div>
+                <div class="ps-status" id="eps-idct-s">waiting</div>
+              </div>
+              <div class="ps" id="eps-done">
+                <div class="ps-num">07</div>
+                <div class="ps-name">Done</div>
+                <div class="ps-status" id="eps-done-s">waiting</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="embed-progress-bar" style="width:0%"></div>
+            </div>
+            <div class="log" id="embed-log"></div>
+            <div id="embed-download-row" style="display:none;margin-top:12px;">
+              <button class="btn primary" onclick="downloadEmbedResult()">Download watermarked image</button>
+              <span id="embed-download-name"
+                style="font-size:12px;color:var(--muted);margin-left:10px;font-family:var(--mono);"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Video pipeline ── -->
+        <div id="embed-vid-pipeline-wrap">
+          <div class="card" id="ve-pipeline-card" style="display:none;">
+            <div class="card-title">Progress</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:12px;color:var(--muted);" id="ve-frame-status">—</span>
+              <button class="btn sm danger" id="ve-abort-btn" onclick="abortVideoEmbed()">abort</button>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="ve-progress-bar" style="width:0%"></div>
+            </div>
+            <div class="log" id="ve-log" style="max-height:240px;"></div>
+            <div id="ve-download-row" style="display:none;margin-top:12px;">
+              <button class="btn primary" id="ve-download-btn" onclick="downloadVideoEmbedResult()">Download watermarked
+                video (.webm)</button>
+              <span id="ve-video-info" style="font-size:12px;color:var(--muted);margin-left:10px;"></span>
+              <div id="ve-render-progress-wrap" style="display:none;margin-top:8px;">
+                <div class="progress-wrap" style="margin:0;">
+                  <div class="progress-bar" id="ve-render-bar" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Manual embed on existing file ── -->
+        <div class="card">
+          <div class="card-title">Embed on existing file</div>
+          <div class="grid2">
+            <div>
+              <div class="field"><label>Input DCT filename</label><input type="text" id="membed-in"
+                  placeholder="frame.dct" style="font-family:var(--mono);"></div>
+              <div class="field"><label>Output filename (optional)</label><input type="text" id="membed-out"
+                  placeholder="frame.wm.dct" style="font-family:var(--mono);"></div>
+            </div>
+            <div>
+              <div class="field"><label>Seed</label><input type="number" id="membed-seed" value="42" min="0"
+                  style="font-family:var(--mono);"></div>
+            </div>
+          </div>
+          <button class="btn primary" onclick="runManualEmbed()" style="width:100%">run embed</button>
+          <div class="log" id="membed-log" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- ══ EXTRACT ══ -->
+      <div class="page" id="page-extract">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Extract Watermark</div>
+            <div class="sec-sub">Recover hidden text from a watermarked image or video</div>
+          </div>
+          <button class="btn primary" id="extract-run-btn" onclick="runExtractDispatch()">run extract</button>
+        </div>
+
+        <!-- Mode switcher -->
+        <div class="wm-tabs" style="margin-bottom:16px;">
+          <button class="wm-tab active" id="extract-mode-img" onclick="setExtractInputMode('image')">Image</button>
+          <button class="wm-tab" id="extract-mode-vid" onclick="setExtractInputMode('video')">Video</button>
+        </div>
+
+        <!-- ── Image input ── -->
+        <div id="extract-image-section">
+          <div class="card">
+            <div class="card-title">Watermarked Image</div>
+            <div class="dropzone" id="dropzone-extract">
+              <input type="file" id="file-extract" accept="*/*" onchange="handleExtractImage(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop watermarked image here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">PNG, PGM, JPG, BMP</div>
+            </div>
+            <div id="extract-img-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="preview-box" id="extract-preview-box"><span class="no-prev">no preview</span></div>
+                <div>
+                  <div class="stat-card" style="margin-bottom:10px;">
+                    <div class="stat-val" id="extract-fname-disp" style="font-size:13px;word-break:break-all;">—</div>
+                    <div class="stat-label">filename</div>
+                  </div>
+                  <div class="grid2">
+                    <div class="stat-card">
+                      <div class="stat-val" id="extract-ftype-disp">—</div>
+                      <div class="stat-label">type</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-val" id="extract-fsize-disp">—</div>
+                      <div class="stat-label">size</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Options</div>
+            <div class="grid2">
+              <div class="field">
+                <label>Width × Height (px)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="extract-w" value="768" min="8" style="width:50%">
+                  <input type="number" id="extract-h" value="429" min="8" style="width:50%">
+                </div>
+              </div>
+              <div class="field"><label>ESP32 filename</label><input type="text" id="extract-out-name"
+                  value="wm_in.pgm"></div>
+            </div>
+            <div class="grid2" style="margin-top:4px;">
+              <div class="field">
+                <label>Seed <span style="color:var(--muted);font-size:11px;">— must match embed seed</span></label>
+                <input type="number" id="extract-seed" value="42" min="0" max="4294967295"
+                  style="font-family:var(--mono);">
+              </div>
+              <div class="field">
+                <label>Watermark bit count <span style="color:var(--muted);font-size:11px;">— auto if
+                    blank</span></label>
+                <input type="number" id="extract-bitcount" value="" placeholder="auto (176)" min="1"
+                  style="font-family:var(--mono);">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Video input ── -->
+        <div id="extract-video-section" style="display:none;">
+          <div class="card">
+            <div class="card-title">Watermarked Video</div>
+            <div class="dropzone" id="dropzone-vid-extract">
+              <input type="file" id="file-vid-extract" accept="video/*" onchange="handleVidExtractVideo(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop watermarked video here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">MP4, WebM, MOV</div>
+            </div>
+            <div id="vid-extract-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="stat-card">
+                  <div class="stat-val" id="vx-fname" style="font-size:12px;word-break:break-all;">—</div>
+                  <div class="stat-label">filename</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="vx-duration">—</div>
+                  <div class="stat-label">duration</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="vx-frames">—</div>
+                  <div class="stat-label">frames est.</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="vx-fsize">—</div>
+                  <div class="stat-label">file size</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Options</div>
+            <div class="grid2">
+              <div class="field"><label>Frame interval (s)</label><input type="number" id="vx-interval" value="60"
+                  min="0.1" step="0.1"></div>
+              <div class="field">
+                <label>Width × Height (px)</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="number" id="vx-w" value="512" min="8" style="width:50%">
+                  <input type="number" id="vx-h" value="284" min="8" style="width:50%">
+                </div>
+              </div>
+              <div class="field">
+                <label>Seed <span style="color:var(--muted);font-size:11px;">— must match embed seed</span></label>
+                <input type="number" id="vx-seed" value="42" min="0" max="4294967295" style="font-family:var(--mono);">
+              </div>
+              <div class="field">
+                <label>Watermark bit count <span style="color:var(--muted);font-size:11px;">— auto if
+                    blank</span></label>
+                <input type="number" id="vx-bitcount" value="" placeholder="auto (48)" min="1"
+                  style="font-family:var(--mono);">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Image pipeline ── -->
+        <div id="extract-img-pipeline-wrap">
+          <div class="card" id="extract-pipeline-card" style="display:none;">
+            <div class="card-title">Pipeline</div>
+            <div class="pipeline">
+              <div class="ps" id="xps-convert">
+                <div class="ps-num">01</div>
+                <div class="ps-name">Convert</div>
+                <div class="ps-status" id="xps-convert-s">waiting</div>
+              </div>
+              <div class="ps" id="xps-upload">
+                <div class="ps-num">02</div>
+                <div class="ps-name">Upload</div>
+                <div class="ps-status" id="xps-upload-s">waiting</div>
+              </div>
+              <div class="ps" id="xps-dct">
+                <div class="ps-num">03</div>
+                <div class="ps-name">DCT</div>
+                <div class="ps-status" id="xps-dct-s">waiting</div>
+              </div>
+              <div class="ps" id="xps-extract">
+                <div class="ps-num">04</div>
+                <div class="ps-name">Extract</div>
+                <div class="ps-status" id="xps-extract-s">waiting</div>
+              </div>
+              <div class="ps" id="xps-decode">
+                <div class="ps-num">05</div>
+                <div class="ps-name">Decode</div>
+                <div class="ps-status" id="xps-decode-s">waiting</div>
+              </div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="extract-progress-bar" style="width:0%"></div>
+            </div>
+            <div class="log" id="extract-log"></div>
+          </div>
+          <div class="wm-result" id="wm-result-box">
+            <div class="wm-result-label">✓ Extracted watermark</div>
+            <div class="wm-result-text" id="wm-result-text"></div>
+            <div style="margin-top:10px;"><button class="btn sm" onclick="copyWmResult()">copy text</button></div>
+          </div>
+        </div>
+
+        <!-- ── Video pipeline ── -->
+        <div id="extract-vid-pipeline-wrap">
+          <div class="card" id="vx-pipeline-card" style="display:none;">
+            <div class="card-title">Progress</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <span style="font-size:12px;color:var(--muted);" id="vx-frame-status">—</span>
+              <button class="btn sm danger" id="vx-abort-btn" onclick="abortVideoExtract()">abort</button>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar" id="vx-progress-bar" style="width:0%"></div>
+            </div>
+            <div class="log" id="vx-log" style="max-height:200px;"></div>
+          </div>
+          <div id="vx-results-card" style="display:none;margin-top:14px;">
+            <div class="card">
+              <div class="card-title">Per-frame results</div>
+              <div style="overflow-x:auto;">
+                <table class="file-table" id="vx-results-table">
+                  <thead>
+                    <tr>
+                      <th>Frame</th>
+                      <th>Time</th>
+                      <th>Recovered watermark</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="vx-results-body"></tbody>
+                </table>
+              </div>
+              <div style="margin-top:10px;display:flex;gap:10px;align-items:center;">
+                <button class="btn sm" onclick="copyVxResults()">copy as CSV</button>
+                <span id="vx-summary" style="font-size:12px;color:var(--muted);"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ DCT / IDCT ══ -->
+      <div class="page" id="page-dct">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">DCT / IDCT</div>
+            <div class="sec-sub">Upload images and run transforms on ESP32</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Input</div>
+          <div class="actions" style="margin-bottom:14px;">
+            <button class="btn" id="dct-mode-img" onclick="setDctMode('image')">image</button>
+            <button class="btn" id="dct-mode-vid" onclick="setDctMode('video')">video</button>
+            <button class="btn" id="dct-mode-dct" onclick="setDctMode('dct')">dct file</button>
+          </div>
+
+          <div id="dct-drop-image">
+            <div class="dropzone" id="dropzone-dct">
+              <input type="file" id="file-dct" accept="image/*" onchange="handleDctImage(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop image here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">PNG, PGM, JPG, BMP</div>
+            </div>
+            <div id="dct-img-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="preview-box" id="dct-preview-box"><span class="no-prev">no preview</span></div>
+                <div>
+                  <div class="stat-card" style="margin-bottom:10px;">
+                    <div class="stat-val" id="dct-fname-disp" style="font-size:13px;word-break:break-all;">—</div>
+                    <div class="stat-label">filename</div>
+                  </div>
+                  <div class="grid2">
+                    <div class="stat-card">
+                      <div class="stat-val" id="dct-ftype-disp">—</div>
+                      <div class="stat-label">type</div>
+                    </div>
+                    <div class="stat-card">
+                      <div class="stat-val" id="dct-fsize-disp">—</div>
+                      <div class="stat-label">size</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="dct-drop-video" style="display:none;">
+            <div class="dropzone" id="dropzone-dct-vid">
+              <input type="file" id="file-dct-vid" accept="video/*" onchange="handleDctVideo(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop video here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">MP4, WebM, MOV</div>
+            </div>
+            <div id="dct-vid-info" style="display:none;margin-top:14px;">
+              <div class="grid2" style="margin-bottom:12px;">
+                <div class="field"><label>Frame interval (s)</label><input type="number" id="dct-vid-interval"
+                    value="30" min="1"></div>
+                <div class="field"><label>Filename prefix</label><input type="text" id="dct-vid-prefix" value="frame">
+                </div>
+              </div>
+              <div class="actions">
+                <button class="btn" onclick="extractDctFrames()" id="dct-extract-btn" disabled>extract frames</button>
+                <span id="dct-vid-status" style="font-size:12px;color:var(--muted);"></span>
+              </div>
+              <div class="frame-grid" id="dct-frame-grid"></div>
+            </div>
+          </div>
+          <div id="dct-drop-dct" style="display:none;">
+            <div class="dropzone">
+              <input type="file" id="file-dct-dct" accept=".dct" onchange="handleDctFile(this.files[0])">
+              <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15V3m0 0L8 7m4-4 4 4" />
+                <path d="M2 17l.621 2.485A2 2 0 0 0 4.561 21h14.878a2 2 0 0 0 1.94-1.515L22 17" />
+              </svg>
+              <div class="dz-text"><strong>Drop DCT file here</strong> or click to browse</div>
+              <div class="dz-text" style="font-size:11px;margin-top:3px;">.dct</div>
+            </div>
+            <div id="dct-dct-info" style="display:none;margin-top:14px;">
+              <div class="grid2">
+                <div class="stat-card">
+                  <div class="stat-val" id="dct-dct-fname" style="font-size:13px;word-break:break-all;">—</div>
+                  <div class="stat-label">filename</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-val" id="dct-dct-fsize">—</div>
+                  <div class="stat-label">size</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" id="dct-fwd-options">
+          <div class="card-title">Output Options</div>
+          <div class="grid2">
+            <div class="field">
+              <label>Width × Height (px)</label>
+              <div style="display:flex;gap:8px;">
+                <input type="number" id="dct-out-w" value="768" min="8" style="width:50%" oninput="syncDctMagick()">
+                <input type="number" id="dct-out-h" value="429" min="8" style="width:50%" oninput="syncDctMagick()">
+              </div>
+            </div>
+            <div class="field"><label>ESP32 filename</label><input type="text" id="dct-out-name" value="frame.pgm"
+                oninput="syncDctMagick()"></div>
+          </div>
+          <div class="field"><label>Equivalent ImageMagick command</label><input type="text" id="dct-magick-cmd"
+              readonly></div>
+          <button class="btn primary" style="margin-top:4px;" onclick="runUploadPipeline()">upload &amp; run
+            DCT</button>
+        </div>
+
+        <div class="card" id="dct-inv-options" style="display:none;">
+          <div class="card-title">Output Options</div>
+          <div class="field"><label>Output PGM filename</label><input type="text" id="idct-out-name" value=""
+              placeholder="frame_rec.pgm" style="font-family:var(--mono);"></div>
+          <button class="btn primary" style="margin-top:4px;" onclick="runUploadIdctPipeline()">upload &amp; run
+            IDCT</button>
+        </div>
+
+        <div class="card" id="dct-idct-pipeline-card" style="display:none;">
+          <div class="card-title">Pipeline</div>
+          <div class="pipeline">
+            <div class="ps" id="ips-upload">
+              <div class="ps-num">01</div>
+              <div class="ps-name">Upload</div>
+              <div class="ps-status" id="ips-upload-s">waiting</div>
+            </div>
+            <div class="ps" id="ips-idct">
+              <div class="ps-num">02</div>
+              <div class="ps-name">IDCT</div>
+              <div class="ps-status" id="ips-idct-s">waiting</div>
+            </div>
+            <div class="ps" id="ips-done">
+              <div class="ps-num">03</div>
+              <div class="ps-name">Done</div>
+              <div class="ps-status" id="ips-done-s">waiting</div>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="dct-idct-progress-bar" style="width:0%"></div>
+          </div>
+          <div class="log" id="dct-idct-send-log"></div>
+        </div>
+
+        <div class="card" id="dct-pipeline-card" style="display:none;">
+          <div class="card-title">Pipeline</div>
+          <div class="pipeline">
+            <div class="ps" id="dps-convert">
+              <div class="ps-num">01</div>
+              <div class="ps-name">Convert</div>
+              <div class="ps-status" id="dps-convert-s">waiting</div>
+            </div>
+            <div class="ps" id="dps-upload">
+              <div class="ps-num">02</div>
+              <div class="ps-name">Upload</div>
+              <div class="ps-status" id="dps-upload-s">waiting</div>
+            </div>
+            <div class="ps" id="dps-dct">
+              <div class="ps-num">03</div>
+              <div class="ps-name">DCT</div>
+              <div class="ps-status" id="dps-dct-s">waiting</div>
+            </div>
+            <div class="ps" id="dps-done">
+              <div class="ps-num">04</div>
+              <div class="ps-name">Done</div>
+              <div class="ps-status" id="dps-done-s">waiting</div>
+            </div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-bar" id="dct-progress-bar" style="width:0%"></div>
+          </div>
+          <div class="log" id="dct-send-log"></div>
+        </div>
+
+        <details>
+          <summary>Manual DCT / IDCT on existing files</summary>
+          <div class="details-body">
+            <div class="grid2">
+              <div>
+                <div class="card-title">Forward DCT</div>
+                <div class="field"><label>Input PGM filename</label><input type="text" id="mdct-in"
+                    placeholder="frame.pgm"></div>
+                <div class="field"><label>Output filename (optional)</label><input type="text" id="mdct-out"
+                    placeholder="frame.dct"></div>
+                <button class="btn primary" onclick="runManualDct()" style="width:100%">run DCT</button>
+                <div class="log" id="mdct-log" style="margin-top:10px;"></div>
+              </div>
+              <div>
+                <div class="card-title">Inverse DCT</div>
+                <div class="field"><label>Input DCT filename</label><input type="text" id="midct-in"
+                    placeholder="frame.dct"></div>
+                <div class="field"><label>Output filename (optional)</label><input type="text" id="midct-out"
+                    placeholder="frame_rec.pgm"></div>
+                <button class="btn primary" onclick="runManualIdct()" style="width:100%">run IDCT</button>
+                <div class="log" id="midct-log" style="margin-top:10px;"></div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- ══ FILES ══ -->
+      <div class="page" id="page-files">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Files on ESP32</div>
+            <div class="sec-sub">SPIFFS filesystem</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="fetchFileList()">refresh</button>
+            <button class="btn danger" onclick="confirmFormat()">format all</button>
+          </div>
+        </div>
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div id="file-list-wrap" style="padding:30px;color:var(--muted);font-size:13px;text-align:center;">Connect to
+            ESP32 to see files</div>
+        </div>
+      </div>
+
+      <!-- ══ SETTINGS ══ -->
+      <div class="page" id="page-settings">
+        <div class="sec-head">
+          <div>
+            <div class="sec-title">Settings</div>
+          </div>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <div class="card-title">Connection</div>
+            <div class="field"><label>IP Address</label><input type="text" id="s-host" value="192.168.4.1"></div>
+            <div class="field"><label>Port</label><input type="number" id="s-port" value="80"></div>
+            <div class="field"><label>Timeout (ms)</label><input type="number" id="s-timeout" value="120000"
+                step="1000"></div>
+            <div class="actions">
+              <button class="btn primary" onclick="saveSettings()">save</button>
+              <button class="btn" onclick="checkHealth()">test</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">ESP32 Status</div>
+            <div class="grid2">
+              <div class="stat-card">
+                <div class="stat-val" id="h-free">—</div>
+                <div class="stat-label">free</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val" id="h-used">—</div>
+                <div class="stat-label">used</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val" id="h-total">—</div>
+                <div class="stat-label">total</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-val" id="h-ping">—</div>
+                <div class="stat-label">ping</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Image defaults</div>
+            <div class="field"><label>Width</label><input type="number" id="s-width" value="768"></div>
+            <div class="field"><label>Height</label><input type="number" id="s-height" value="429"></div>
+            <button class="btn" onclick="saveImageDefaults()" style="width:100%">save defaults</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Install as PWA</div>
+            <p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:12px;">Add to home screen for a
+              native-like experience.</p>
+            <button class="btn primary" onclick="promptInstall()" id="install-btn" disabled
+              style="width:100%;margin-bottom:10px;">install app</button>
+            <p style="font-size:11px;color:var(--muted);line-height:1.6;">iOS: Share → Add to Home
+              Screen<br>Android/Chrome: menu → Install app</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+  <div id="toast"></div>
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+
+    // ── State ──────────────────────────────────────────────────────────────────
+    let wmMode = 'timestamp';
+    let embedImage = null, embedIsPgm = false, extractImage = null, extractIsPgm = false, dctImage = null, dctFile = null;
+    let dctVideoEl = null, dctExtractedFrames = [];
+    let dctMode = 'image';
+    let deferredInstall = null, healthTimer = null;
+    const TOTAL_SPIFFS = 1799921;
+    const DEFAULT_EXTRACT_WM_BITS = 176;
+
+    // ── PWA ────────────────────────────────────────────────────────────────────
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; document.getElementById('install-btn').disabled = false; });
+    function promptInstall() { if (deferredInstall) deferredInstall.prompt(); }
+
+    // ── Init ───────────────────────────────────────────────────────────────────
+    window.addEventListener('load', () => {
+      const h = localStorage.getItem('esp-host') || '192.168.4.1';
+      const p = localStorage.getItem('esp-port') || '80';
+      ['esp-host', 's-host'].forEach(id => document.getElementById(id).value = h);
+      ['esp-port', 's-port'].forEach(id => document.getElementById(id).value = p);
+      const sw = localStorage.getItem('def-width'), sh = localStorage.getItem('def-height');
+      if (sw) ['embed-w', 'dct-out-w', 'extract-w', 's-width'].forEach(id => document.getElementById(id).value = sw);
+      if (sh) ['embed-h', 'dct-out-h', 'extract-h', 's-height'].forEach(id => document.getElementById(id).value = sh);
+      setWmMode('timestamp');
+      syncEmbedMagick(); syncDctMagick(); setDctMode('image');
+      setupDragDrop(); checkHealth();
+      updateTimestamp(); setInterval(updateTimestamp, 1000);
+    });
+
+    // ── Navigation ─────────────────────────────────────────────────────────────
+    function showPage(id, el) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      el.classList.add('active');
+      if (id === 'files') fetchFileList();
+      if (id === 'settings') checkHealth();
+    }
+
+    function scrollToCard(id) {
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
+
+    // ── ESP32 HTTP helpers ─────────────────────────────────────────────────────
+    function espUrl(path) {
+      return `http://${document.getElementById('esp-host').value.trim()}:${document.getElementById('esp-port').value.trim()}${path}`;
+    }
+    async function espGet(path) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), parseInt(localStorage.getItem('esp-timeout') || '120000'));
+      try { const r = await fetch(espUrl(path), { signal: ctrl.signal }); clearTimeout(t); return r; }
+      catch (e) { clearTimeout(t); throw e; }
+    }
+    async function espPostForm(path, fields) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), parseInt(localStorage.getItem('esp-timeout') || '120000'));
+      const body = new URLSearchParams();
+      for (const [k, v] of Object.entries(fields || {})) {
+        if (v === undefined || v === null) continue;
+        body.append(k, String(v));
+      }
+      try {
+        const r = await fetch(espUrl(path), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body: body.toString(),
+          signal: ctrl.signal
+        });
+        clearTimeout(t);
+        return r;
+      } catch (e) {
+        clearTimeout(t);
+        throw e;
+      }
+    }
+    function espPut(path, data, onProgress) {
+      return new Promise((res, rej) => {
+        const x = new XMLHttpRequest();
+        x.open('PUT', espUrl(path));
+        x.setRequestHeader('Content-Type', 'application/octet-stream');
+        if (onProgress) x.upload.addEventListener('progress', e => { if (e.lengthComputable) onProgress(e.loaded / e.total); });
+        x.onload = () => res(x); x.onerror = () => rej(new Error('Network error'));
+        x.timeout = 60000; x.ontimeout = () => rej(new Error('Timeout')); x.send(data);
+      });
+    }
+
+    // ── ESP endpoint helpers & pipeline primitives ─────────────────────────────
+    const esp = {
+      dct: (file, out) => espGet(`/dct?file=${file}${out ? '&out=' + out : ''}`),
+      idct: (file, out) => espGet(`/idct?file=${file}${out ? '&out=' + out : ''}`),
+      encode: (bits, seed) => espPostForm('/wm_encode', { bits, seed }),
+      embed: (file, parity, out) => espPostForm('/wm_embed', { file, parity, out }),
+      extract: (file, bits) => espGet(`/wm_extract?file=${file}&bits=${bits}`),
+      decode: (parity, bits, seed) => espPostForm('/wm_decode', { parity, bits, seed }),
+      remove: (...files) => Promise.all(files.map(f => espGet(`/remove?file=${f}`).catch(() => { }))),
+    };
+    async function runStep(ctx, name, label, fn) {
+      setPipe(ctx.prefix, name, 'active', label);
+      try {
+        const result = await fn();
+        setPipe(ctx.prefix, name, 'done', 'done');
+        return result;
+      } catch (e) {
+        setPipe(ctx.prefix, name, 'error', 'failed');
+        addLog(ctx.log, 'err', e.message);
+        toast(label.replace(/…$/, '') + ' failed', 'err');
+        throw e;
+      }
+    }
+    async function processVideoFrames(videoEl, times, isAborted, log, progressBarId, onFrame) {
+      for (let i = 0; i < times.length; i++) {
+        if (isAborted()) { addLog(log, 'warn', 'Aborted at frame ' + i); break; }
+        await onFrame(i, times[i]);
+        setProgress(progressBarId, Math.round((i + 1) / times.length * 100));
+      }
+    }
+
+    // ── Health check ───────────────────────────────────────────────────────────
+    async function checkHealth() {
+      if (healthTimer) clearTimeout(healthTimer);
+      const dot = document.getElementById('conn-dot'), lbl = document.getElementById('conn-label');
+      lbl.textContent = 'connecting…'; dot.className = 'dot';
+      try {
+        const t0 = Date.now(), r = await espGet('/health'), txt = await r.text(), ping = Date.now() - t0;
+        dot.className = 'dot ok'; lbl.textContent = 'connected';
+        const m = txt.match(/free=(\d+)/); if (m) updateStorage(parseInt(m[1]));
+        document.getElementById('h-ping').textContent = ping + 'ms';
+        healthTimer = setTimeout(checkHealth, 15000);
+      } catch (e) { dot.className = 'dot err'; lbl.textContent = 'disconnected'; healthTimer = setTimeout(checkHealth, 8000); }
+    }
+    function updateStorage(free) {
+      const used = TOTAL_SPIFFS - free, pct = Math.round(used / TOTAL_SPIFFS * 100);
+      document.getElementById('storage-fill').style.width = pct + '%';
+      document.getElementById('storage-pct').textContent = pct + '%';
+      document.getElementById('storage-text').textContent = fmtBytes(free) + ' free';
+      document.getElementById('h-free').textContent = fmtBytes(free);
+      document.getElementById('h-used').textContent = fmtBytes(used);
+      document.getElementById('h-total').textContent = fmtBytes(TOTAL_SPIFFS);
+    }
+
+    // ── Watermark mode ─────────────────────────────────────────────────────────
+    function setWmMode(mode) {
+      wmMode = mode;
+      document.getElementById('wm-tab-custom').classList.toggle('active', mode === 'custom');
+      document.getElementById('wm-tab-timestamp').classList.toggle('active', mode === 'timestamp');
+      updateEmbedWmModeUi();
+      updateCapacity();
+    }
+    function updateEmbedWmModeUi() {
+      const imageMode = embedInputMode === 'image';
+      document.getElementById('wm-mode-tabs').style.display = imageMode ? 'flex' : 'none';
+      document.getElementById('wm-custom-panel').style.display =
+        imageMode && wmMode === 'custom' ? '' : 'none';
+      document.getElementById('wm-timestamp-panel').style.display =
+        imageMode && wmMode === 'timestamp' ? '' : 'none';
+    }
+    function getWatermarkText() {
+      return wmMode === 'timestamp' ? getTimestampString() : document.getElementById('wm-custom-text').value;
+    }
+    function getTimestampString() {
+      const n = new Date();
+      return `WM:${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}T${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+    }
+    function pad(x) { return String(x).padStart(2, '0'); }
+    function updateTimestamp() {
+      document.getElementById('ts-text').textContent = getTimestampString();
+      if (wmMode === 'timestamp') updateCapacity();
+    }
+    function getMaxChars() {
+      const useVideoDims = typeof embedInputMode !== 'undefined' && embedInputMode === 'video';
+      const w = parseInt(document.getElementById(useVideoDims ? 've-w' : 'embed-w').value) || 0;
+      const h = parseInt(document.getElementById(useVideoDims ? 've-h' : 'embed-h').value) || 0;
+      const blocks = Math.floor(w / 8) * Math.floor(h / 8);
+      return Math.floor(blocks / 64);
+    }
+    function updateCapacity() {
+      const max = getMaxChars(), text = getWatermarkText(), used = text.length;
+      const pct = max > 0 ? Math.min(100, Math.round(used / max * 100)) : 0;
+      if (wmMode === 'custom') {
+        document.getElementById('cap-count').textContent = `${used} / ${max}`;
+        document.getElementById('cap-bar').style.width = pct + '%';
+        document.getElementById('cap-detail').textContent = max > 0
+          ? (used <= max ? `${max - used} characters remaining` : `${used - max} chars over limit`)
+          : 'Set image dimensions above';
+      } else {
+        document.getElementById('ts-cap-count').textContent = `${used} / ${max}`;
+        document.getElementById('ts-cap-bar').style.width = pct + '%';
+      }
+    }
+
+    // ── Text ↔ bits helpers ─────────────────────────────────────────────────────
+    function textToBits(text) {
+      let bits = '';
+      for (let i = 0; i < text.length; i++) {
+        bits += text.charCodeAt(i).toString(2).padStart(8, '0');
+      }
+      return bits;
+    }
+    function bitsToText(bits) {
+      let text = '';
+      for (let i = 0; i + 8 <= bits.length; i += 8) {
+        const code = parseInt(bits.slice(i, i + 8), 2);
+        if (code > 0) text += String.fromCharCode(code);
+      }
+      return text;
+    }
+    function parseEspResponse(txt) {
+      const obj = {};
+      txt.trim().split('\n').forEach(line => {
+        const eq = line.indexOf('=');
+        if (eq > 0) obj[line.slice(0, eq)] = line.slice(eq + 1);
+      });
+      return obj;
+    }
+    function getExtractBitCount(inputText) {
+      const n = parseInt((inputText || '').trim(), 10);
+      return Number.isFinite(n) && n > 0 ? n : DEFAULT_EXTRACT_WM_BITS;
+    }
+
+    let lastEmbedFinalName = null;
+
+    async function downloadEmbedResult() {
+      if (!lastEmbedFinalName) return;
+      const name = lastEmbedFinalName;
+      try {
+        const r = await espGet('/files/' + name);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const blob = await r.blob();
+        const a = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 20000);
+
+        const rr = await espGet('/remove?file=' + encodeURIComponent(name));
+        if (!rr.ok) throw new Error('cleanup HTTP ' + rr.status);
+        lastEmbedFinalName = null;
+        document.getElementById('embed-download-row').style.display = 'none';
+        document.getElementById('embed-download-name').textContent = '';
+        fetchFileList();
+        toast('Downloaded ' + name + ' and removed it from ESP32', 'ok');
+      } catch (e) { toast('Download failed: ' + e.message, 'err'); }
+    }
+
+    // ── Embed pipeline ─────────────────────────────────────────────────────────
+    async function handleEmbedImage(file) {
+      if (!file) return; embedImage = file;
+      embedIsPgm = isPgmFile(file);
+      document.getElementById('embed-img-info').style.display = '';
+      document.getElementById('embed-fname-disp').textContent = file.name;
+      document.getElementById('embed-ftype-disp').textContent =
+        embedIsPgm ? 'pgm' : (file.type.split('/')[1] || file.name.split('.').pop().toLowerCase() || 'img');
+      document.getElementById('embed-fsize-disp').textContent = fmtBytes(file.size);
+      if (embedIsPgm) {
+        document.getElementById('embed-preview-box').innerHTML = `<span class="no-prev">binary PGM preview unavailable</span>`;
+        try {
+          const hdr = await readPgmHeader(file);
+          document.getElementById('embed-w').value = hdr.width;
+          document.getElementById('embed-h').value = hdr.height;
+        } catch (_) { }
+        document.getElementById('embed-out-name').value = file.name.toLowerCase().endsWith('.pgm')
+          ? file.name
+          : (file.name.replace(/\.[^.]+$/, '') + '.pgm');
+        syncEmbedMagick(); updateCapacity();
+        return;
+      }
+      document.getElementById('embed-preview-box').innerHTML = `<img src="${URL.createObjectURL(file)}" alt="preview">`;
+      document.getElementById('embed-out-name').value = file.name.replace(/\.[^.]+$/, '') + '.pgm';
+      syncEmbedMagick(); updateCapacity();
+    }
+    function syncEmbedMagick() {
+      const w = document.getElementById('embed-w').value, h = document.getElementById('embed-h').value, n = document.getElementById('embed-out-name').value || 'frame.pgm';
+      document.getElementById('embed-magick-cmd').value = `convert input.jpg -resize ${w}x${h}! -colorspace Gray -depth 8 ${n}`;
+    }
+    async function runEmbedPipeline() {
+      if (!embedImage) { toast('Select an image first', 'warn'); return; }
+      const wmText = getWatermarkText();
+      if (!wmText.trim()) { toast('Enter a watermark message', 'warn'); return; }
+      const max = getMaxChars();
+      if (max > 0 && wmText.length > max) { toast(`Message too long (${wmText.length} > ${max} chars)`, 'warn'); return; }
+
+      const log = document.getElementById('embed-log');
+      const outName = document.getElementById('embed-out-name').value.trim() || 'frame.pgm';
+      let w = parseInt(document.getElementById('embed-w').value), h = parseInt(document.getElementById('embed-h').value);
+      const seed = parseInt(document.getElementById('wm-seed').value) || 42;
+      document.getElementById('embed-pipeline-card').style.display = '';
+      scrollToCard('embed-pipeline-card');
+      document.getElementById('embed-download-row').style.display = 'none';
+      log.innerHTML = ''; setProgress('embed-progress-bar', 0);
+      lastEmbedFinalName = null;
+
+      ['convert', 'upload', 'dct', 'encode', 'embed', 'idct', 'done'].forEach(s => setPipe('eps', s, '', 'waiting'));
+      const ctx = { prefix: 'eps', log };
+      const step = (name, label, fn) => runStep(ctx, name, label, fn);
+
+      try {
+        const pgmBlob = await step('convert', embedIsPgm ? 'preparing…' : 'converting…', async () => {
+          if (embedIsPgm) {
+            const hdr = await readPgmHeader(embedImage);
+            w = hdr.width;
+            h = hdr.height;
+            document.getElementById('embed-w').value = w;
+            document.getElementById('embed-h').value = h;
+            updateCapacity();
+            return embedImage;
+          }
+          return convertToPgm(embedImage, w, h);
+        });
+        if (embedIsPgm) {
+          addLog(log, 'ok', `Using source PGM directly (${w}×${h}) → ${fmtBytes(pgmBlob.size)}`);
+        } else {
+          addLog(log, 'info', `Converting to ${w}×${h} PGM…`);
+          addLog(log, 'ok', 'Converted → ' + fmtBytes(pgmBlob.size));
+        }
+        setProgress('embed-progress-bar', 14);
+
+        addLog(log, 'info', 'Uploading as ' + outName + '…');
+        await step('upload', 'uploading…', async () => {
+          const x = await espPut('/files/' + outName, pgmBlob, pct => { setProgress('embed-progress-bar', 14 + pct * 15); setPipe('eps', 'upload', 'active', Math.round(pct * 100) + '%'); });
+          if (x.status !== 200) throw new Error('HTTP ' + x.status + ': ' + x.responseText);
+          addLog(log, 'ok', x.responseText.trim()); setProgress('embed-progress-bar', 29);
+        });
+
+        const dctName = outName.replace(/\.pgm$/i, '.dct');
+        addLog(log, 'info', 'Running DCT → ' + dctName + '…');
+        await step('dct', 'processing…', async () => {
+          const r = await esp.dct(outName, dctName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 2).forEach(l => addLog(log, 'ok', l));
+          setProgress('embed-progress-bar', 43);
+          await esp.remove(outName); addLog(log, 'info', 'Removed ' + outName);
+        });
+
+        const wmBits = textToBits(wmText);
+        addLog(log, 'info', `Encoding "${wmText}" (${wmBits.length} bits) seed=${seed}…`);
+        const { pbits: parityBits } = await step('encode', 'encoding…', async () => {
+          const r = await esp.encode(wmBits, seed), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          const parsed = parseEspResponse(txt);
+          if (!parsed.pbits) throw new Error('No pbits in response: ' + txt);
+          addLog(log, 'ok', 'Encoded → ' + parsed.pbits.length + ' parity bits');
+          setProgress('embed-progress-bar', 57);
+          return parsed;
+        });
+
+        const wmDctName = dctName.replace(/\.dct$/i, '_wm.dct');
+        addLog(log, 'info', 'Embedding parity into ' + dctName + ' → ' + wmDctName + '…');
+        await step('embed', 'embedding…', async () => {
+          const r = await esp.embed(dctName, parityBits, wmDctName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 3).forEach(l => addLog(log, 'ok', l));
+          setProgress('embed-progress-bar', 71);
+        });
+
+        const finalName = wmDctName.replace(/_wm\.dct$/i, '_wm.pgm');
+        addLog(log, 'info', 'Running IDCT → ' + finalName + '…');
+        await step('idct', 'reconstructing…', async () => {
+          const r = await esp.idct(wmDctName, finalName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 2).forEach(l => addLog(log, 'ok', l));
+          setProgress('embed-progress-bar', 86);
+          await esp.remove(dctName, wmDctName);
+          addLog(log, 'info', 'Removed ' + dctName + ' and ' + wmDctName);
+          lastEmbedFinalName = finalName;
+        });
+
+        setPipe('eps', 'done', 'done', '✓'); setProgress('embed-progress-bar', 100);
+        addLog(log, 'ok', '✓ Watermark embedded successfully! Output: ' + finalName);
+        addLog(log, 'info', 'To extract: seed=' + seed + ', bits=' + wmBits.length + ', save both');
+        document.getElementById('embed-download-row').style.display = '';
+        document.getElementById('embed-download-name').textContent = finalName;
+        toast('Watermark embedded!', 'ok'); fetchFileList();
+      } catch (e) { /* runStep handled UI */ }
+    }
+
+    // ── Extract pipeline ───────────────────────────────────────────────────────
+    function isPgmFile(file) {
+      if (!file) return false;
+      const name = (file.name || '').toLowerCase();
+      const type = (file.type || '').toLowerCase();
+      return name.endsWith('.pgm') || type.includes('portable-graymap');
+    }
+    function parsePgmHeaderBytes(data) {
+      const isWhitespace = c => c === 9 || c === 10 || c === 13 || c === 32;
+      let i = 0;
+      const dec = new TextDecoder();
+      const nextToken = () => {
+        while (i < data.length) {
+          const c = data[i];
+          if (c === 35) {
+            while (i < data.length && data[i] !== 10) i++;
+            continue;
+          }
+          if (isWhitespace(c)) { i++; continue; }
+          break;
+        }
+        const start = i;
+        while (i < data.length && !isWhitespace(data[i])) i++;
+        if (start === i) return null;
+        return dec.decode(data.slice(start, i));
+      };
+      const magic = nextToken();
+      const wText = nextToken();
+      const hText = nextToken();
+      const maxText = nextToken();
+      if (magic !== 'P5' || !wText || !hText || !maxText) throw new Error('Invalid PGM header');
+      const width = parseInt(wText, 10), height = parseInt(hText, 10), maxValue = parseInt(maxText, 10);
+      if (!(width > 0 && height > 0 && maxValue === 255)) throw new Error('Unsupported PGM format');
+      return { width, height, maxValue };
+    }
+    async function readPgmHeader(file) {
+      const chunk = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
+      return parsePgmHeaderBytes(chunk);
+    }
+    async function handleExtractImage(file) {
+      if (!file) return; extractImage = file;
+      extractIsPgm = isPgmFile(file);
+      document.getElementById('extract-img-info').style.display = '';
+      document.getElementById('extract-fname-disp').textContent = file.name;
+      document.getElementById('extract-ftype-disp').textContent =
+        extractIsPgm ? 'pgm' : (file.type.split('/')[1] || file.name.split('.').pop().toLowerCase() || 'img');
+      document.getElementById('extract-fsize-disp').textContent = fmtBytes(file.size);
+      if (extractIsPgm) {
+        document.getElementById('extract-preview-box').innerHTML = `<span class="no-prev">binary PGM preview unavailable</span>`;
+        try {
+          const hdr = await readPgmHeader(file);
+          document.getElementById('extract-w').value = hdr.width;
+          document.getElementById('extract-h').value = hdr.height;
+        } catch (_) { }
+        document.getElementById('extract-out-name').value = file.name.toLowerCase().endsWith('.pgm')
+          ? file.name
+          : (file.name.replace(/\.[^.]+$/, '') + '_in.pgm');
+        return;
+      }
+      document.getElementById('extract-preview-box').innerHTML = `<img src="${URL.createObjectURL(file)}" alt="preview">`;
+      document.getElementById('extract-out-name').value = file.name.replace(/\.[^.]+$/, '') + '_in.pgm';
+    }
+    async function runExtractPipeline() {
+      if (!extractImage) { toast('Select a watermarked image first', 'warn'); return; }
+      const log = document.getElementById('extract-log');
+      const outName = document.getElementById('extract-out-name').value.trim() || 'wm_in.pgm';
+      let w = parseInt(document.getElementById('extract-w').value), h = parseInt(document.getElementById('extract-h').value);
+      const seed = parseInt(document.getElementById('extract-seed').value) || 42;
+      const bitCountInput = document.getElementById('extract-bitcount').value.trim();
+      document.getElementById('extract-pipeline-card').style.display = '';
+      scrollToCard('extract-pipeline-card');
+      document.getElementById('wm-result-box').classList.remove('show');
+      log.innerHTML = ''; setProgress('extract-progress-bar', 0);
+
+      ['convert', 'upload', 'dct', 'extract', 'decode'].forEach(s => setPipe('xps', s, '', 'waiting'));
+      const ctx = { prefix: 'xps', log };
+      const step = (name, label, fn) => runStep(ctx, name, label, fn);
+
+      try {
+        const pgmBlob = await step('convert', extractIsPgm ? 'preparing…' : 'converting…', async () => {
+          if (extractIsPgm) {
+            const hdr = await readPgmHeader(extractImage);
+            w = hdr.width;
+            h = hdr.height;
+            document.getElementById('extract-w').value = w;
+            document.getElementById('extract-h').value = h;
+            return extractImage;
+          }
+          return convertToPgm(extractImage, w, h);
+        });
+        if (extractIsPgm) {
+          addLog(log, 'ok', `Using source PGM directly (${w}×${h}) → ${fmtBytes(pgmBlob.size)}`);
+        } else {
+          addLog(log, 'info', `Converting to ${w}×${h} PGM…`);
+          addLog(log, 'ok', 'Converted → ' + fmtBytes(pgmBlob.size));
+        }
+        setProgress('extract-progress-bar', 20);
+
+        addLog(log, 'info', 'Uploading as ' + outName + '…');
+        await step('upload', 'uploading…', async () => {
+          const x = await espPut('/files/' + outName, pgmBlob, pct => { setProgress('extract-progress-bar', 20 + pct * 20); setPipe('xps', 'upload', 'active', Math.round(pct * 100) + '%'); });
+          if (x.status !== 200) throw new Error('HTTP ' + x.status + ': ' + x.responseText);
+          addLog(log, 'ok', x.responseText.trim()); setProgress('extract-progress-bar', 40);
+        });
+
+        const dctName = outName.replace(/\.pgm$/i, '.dct');
+        addLog(log, 'info', 'Running DCT → ' + dctName + '…');
+        await step('dct', 'processing…', async () => {
+          const r = await esp.dct(outName, dctName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 2).forEach(l => addLog(log, 'ok', l));
+          setProgress('extract-progress-bar', 60);
+          await esp.remove(outName); addLog(log, 'info', 'Removed ' + outName);
+        });
+
+        const wmBitCount = getExtractBitCount(bitCountInput);
+        addLog(log, 'info', `Extracting ${wmBitCount} bits from ${dctName}…`);
+        const { pbits: parityBits } = await step('extract', 'extracting…', async () => {
+          const r = await esp.extract(dctName, wmBitCount), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          const parsed = parseEspResponse(txt);
+          if (!parsed.pbits) throw new Error('No pbits in response: ' + txt);
+          addLog(log, 'ok', 'Extracted ' + parsed.pbits.length + ' parity bits');
+          setProgress('extract-progress-bar', 80);
+          await esp.remove(dctName); addLog(log, 'info', 'Removed ' + dctName);
+          return parsed;
+        });
+
+        addLog(log, 'info', 'Decoding with seed=' + seed + '…');
+        await step('decode', 'decoding…', async () => {
+          const r = await esp.decode(parityBits, wmBitCount, seed), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          const parsed = parseEspResponse(txt);
+          if (!parsed.bits) throw new Error('No bits in response: ' + txt);
+          const decodedText = bitsToText(parsed.bits).replace(/\0/g, '').trim();
+          addLog(log, 'ok', 'Decoded bits: ' + parsed.bits.length);
+          addLog(log, 'ok', 'Recovered text: "' + decodedText + '"');
+          setProgress('extract-progress-bar', 100);
+          document.getElementById('wm-result-text').textContent = decodedText || '(empty or unrecognizable — check seed and bit count)';
+          document.getElementById('wm-result-box').classList.add('show');
+          toast('Watermark extracted!', 'ok');
+        });
+      } catch (e) { /* runStep handled UI */ }
+      fetchFileList();
+    }
+    function copyWmResult() {
+      navigator.clipboard.writeText(document.getElementById('wm-result-text').textContent)
+        .then(() => toast('Copied!', 'ok')).catch(() => toast('Copy failed', 'err'));
+    }
+
+    // ── DCT page ───────────────────────────────────────────────────────────────
+    function setDctMode(m) {
+      dctMode = m;
+      document.getElementById('dct-drop-image').style.display = m === 'image' ? '' : 'none';
+      document.getElementById('dct-drop-video').style.display = m === 'video' ? '' : 'none';
+      document.getElementById('dct-drop-dct').style.display = m === 'dct' ? '' : 'none';
+      document.getElementById('dct-fwd-options').style.display = m === 'dct' ? 'none' : '';
+      document.getElementById('dct-inv-options').style.display = m === 'dct' ? '' : 'none';
+      document.getElementById('dct-mode-img').style.cssText = m === 'image' ? 'border-color:var(--accent);color:var(--accent)' : '';
+      document.getElementById('dct-mode-vid').style.cssText = m === 'video' ? 'border-color:var(--accent);color:var(--accent)' : '';
+      document.getElementById('dct-mode-dct').style.cssText = m === 'dct' ? 'border-color:var(--accent);color:var(--accent)' : '';
+      if (m === 'video') document.getElementById('dct-out-name').value = 'frame_000.pgm';
+      if (m !== 'dct') syncDctMagick();
+    }
+    function handleDctImage(file) {
+      if (!file) return; dctImage = file;
+      document.getElementById('dct-img-info').style.display = '';
+      document.getElementById('dct-fname-disp').textContent = file.name;
+      document.getElementById('dct-ftype-disp').textContent = file.type.split('/')[1] || 'img';
+      document.getElementById('dct-fsize-disp').textContent = fmtBytes(file.size);
+      document.getElementById('dct-preview-box').innerHTML = `<img src="${URL.createObjectURL(file)}" alt="preview">`;
+      document.getElementById('dct-out-name').value = file.name.replace(/\.[^.]+$/, '') + '.pgm';
+      syncDctMagick();
+    }
+    function handleDctFile(file) {
+      if (!file) return; dctFile = file;
+      document.getElementById('dct-dct-info').style.display = '';
+      document.getElementById('dct-dct-fname').textContent = file.name;
+      document.getElementById('dct-dct-fsize').textContent = fmtBytes(file.size);
+      document.getElementById('idct-out-name').value = file.name.replace(/\.dct$/i, '_rec.pgm');
+    }
+    async function runUploadIdctPipeline() {
+      if (!dctFile) { toast('Select a DCT file first', 'warn'); return; }
+      const uploadName = dctFile.name;
+      const outName = document.getElementById('idct-out-name').value.trim() || uploadName.replace(/\.dct$/i, '_rec.pgm');
+      const log = document.getElementById('dct-idct-send-log');
+      document.getElementById('dct-idct-pipeline-card').style.display = '';
+      scrollToCard('dct-idct-pipeline-card');
+      log.innerHTML = ''; setProgress('dct-idct-progress-bar', 0);
+      ['upload', 'idct', 'done'].forEach(s => setPipe('ips', s, '', 'waiting'));
+
+      const ctx = { prefix: 'ips', log };
+      const step = (name, label, fn) => runStep(ctx, name, label, fn);
+
+      try {
+        addLog(log, 'info', 'Uploading ' + uploadName + '…');
+        await step('upload', 'uploading…', async () => {
+          const x = await espPut('/files/' + uploadName, dctFile, pct => { setProgress('dct-idct-progress-bar', pct * 50); setPipe('ips', 'upload', 'active', Math.round(pct * 100) + '%'); });
+          if (x.status !== 200) throw new Error('HTTP ' + x.status + ': ' + x.responseText);
+          addLog(log, 'ok', x.responseText.trim()); setProgress('dct-idct-progress-bar', 50);
+        });
+
+        addLog(log, 'info', 'Running IDCT → ' + outName + '…');
+        await step('idct', 'reconstructing…', async () => {
+          const r = await esp.idct(uploadName, outName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 3).forEach(l => addLog(log, 'ok', l));
+          setProgress('dct-idct-progress-bar', 90);
+          await esp.remove(uploadName); addLog(log, 'info', 'Removed ' + uploadName);
+        });
+
+        setPipe('ips', 'done', 'done', '✓'); setProgress('dct-idct-progress-bar', 100);
+        addLog(log, 'ok', '✓ IDCT complete! Output: ' + outName);
+        toast('IDCT done!', 'ok'); fetchFileList();
+      } catch (e) { /* runStep handled UI */ }
+    }
+    function syncDctMagick() {
+      const w = document.getElementById('dct-out-w').value, h = document.getElementById('dct-out-h').value, n = document.getElementById('dct-out-name').value || 'frame.pgm';
+      document.getElementById('dct-magick-cmd').value = `convert input.jpg -resize ${w}x${h}! -colorspace Gray -depth 8 ${n}`;
+    }
+    function handleDctVideo(file) {
+      if (!file) return;
+      dctVideoEl = document.createElement('video');
+      dctVideoEl.src = URL.createObjectURL(file); dctVideoEl.muted = true; dctVideoEl.preload = 'auto';
+      dctVideoEl.onloadedmetadata = () => {
+        document.getElementById('dct-vid-info').style.display = '';
+        document.getElementById('dct-vid-status').textContent = Math.round(dctVideoEl.duration) + 's loaded';
+        document.getElementById('dct-extract-btn').disabled = false;
+      };
+    }
+    async function extractDctFrames() {
+      if (!dctVideoEl) return;
+      const interval = parseFloat(document.getElementById('dct-vid-interval').value) || 30;
+      const prefix = document.getElementById('dct-vid-prefix').value || 'frame';
+      const w = parseInt(document.getElementById('dct-out-w').value), h = parseInt(document.getElementById('dct-out-h').value);
+      const grid = document.getElementById('dct-frame-grid'), status = document.getElementById('dct-vid-status');
+      dctExtractedFrames = []; grid.innerHTML = '';
+      const times = []; for (let t = 0; t < dctVideoEl.duration; t += interval) times.push(t);
+      status.textContent = 'Extracting ' + times.length + ' frames…';
+      document.getElementById('dct-extract-btn').disabled = true;
+      for (let i = 0; i < times.length; i++) {
+        dctVideoEl.currentTime = times[i];
+        await new Promise(r => { dctVideoEl.onseeked = r; });
+        const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d'); ctx.filter = 'grayscale(1)'; ctx.drawImage(dctVideoEl, 0, 0, w, h);
+        const id = ctx.getImageData(0, 0, w, h), pixels = new Uint8Array(w * h);
+        for (let j = 0; j < pixels.length; j++) pixels[j] = Math.round(0.299 * id.data[j * 4] + 0.587 * id.data[j * 4 + 1] + 0.114 * id.data[j * 4 + 2]);
+        const hdr = new TextEncoder().encode(`P5\n${w} ${h}\n255\n`);
+        const pgm = new Uint8Array(hdr.length + pixels.length); pgm.set(hdr); pgm.set(pixels, hdr.length);
+        const name = `${prefix}_${String(i).padStart(3, '0')}.pgm`;
+        dctExtractedFrames.push({ name, pgm: new Blob([pgm]) });
+        const thumb = document.createElement('div'); thumb.className = 'frame-thumb';
+        const tc = document.createElement('canvas'); tc.width = 130; tc.height = Math.round(130 * h / w);
+        tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+        const lbl = document.createElement('div'); lbl.className = 'frame-thumb-lbl'; lbl.textContent = `t=${Math.round(times[i])}s`;
+        thumb.appendChild(tc); thumb.appendChild(lbl); grid.appendChild(thumb);
+      }
+      status.textContent = dctExtractedFrames.length + ' frames ready';
+      document.getElementById('dct-extract-btn').disabled = false;
+      document.getElementById('dct-out-name').value = prefix + '_000.pgm';
+      toast(dctExtractedFrames.length + ' frames extracted', 'ok');
+    }
+    async function runUploadPipeline() {
+      const log = document.getElementById('dct-send-log');
+      const outName = document.getElementById('dct-out-name').value.trim() || 'frame.pgm';
+      const w = parseInt(document.getElementById('dct-out-w').value), h = parseInt(document.getElementById('dct-out-h').value);
+      document.getElementById('dct-pipeline-card').style.display = '';
+      scrollToCard('dct-pipeline-card');
+      log.innerHTML = ''; setProgress('dct-progress-bar', 0);
+
+      if (dctMode === 'video') {
+        if (!dctExtractedFrames.length) { toast('Extract frames first', 'warn'); return; }
+        setPipe('dps', 'convert', 'done', 'skipped'); setPipe('dps', 'upload', 'active', 'uploading…'); setPipe('dps', 'dct', '', 'waiting'); setPipe('dps', 'done', '', 'waiting');
+        addLog(log, 'info', 'Uploading ' + dctExtractedFrames.length + ' frames…');
+        for (let i = 0; i < dctExtractedFrames.length; i++) {
+          const f = dctExtractedFrames[i]; setPipe('dps', 'upload', 'active', (i + 1) + '/' + dctExtractedFrames.length);
+          setProgress('dct-progress-bar', Math.round(i / dctExtractedFrames.length * 66));
+          try { const x = await espPut('/files/' + f.name, f.pgm); if (x.status !== 200) throw new Error('HTTP ' + x.status); addLog(log, 'ok', 'Uploaded ' + f.name); }
+          catch (e) { addLog(log, 'err', f.name + ': ' + e.message); }
+        }
+        setPipe('dps', 'upload', 'done', 'done'); setProgress('dct-progress-bar', 66); addLog(log, 'info', 'Running DCT on first frame…'); setPipe('dps', 'dct', 'active', 'processing…');
+        try {
+          const r = await esp.dct(dctExtractedFrames[0].name), txt = await r.text();
+          if (!r.ok) throw new Error(txt);
+          txt.trim().split('\n').slice(0, 3).forEach(l => addLog(log, 'ok', l));
+          setPipe('dps', 'dct', 'done', 'done'); setProgress('dct-progress-bar', 100); setPipe('dps', 'done', 'done', '✓'); toast('Pipeline complete!', 'ok'); fetchFileList();
+        } catch (e) { setPipe('dps', 'dct', 'error', 'failed'); addLog(log, 'err', e.message); toast('DCT failed', 'err'); }
+        return;
+      }
+
+      if (!dctImage) { toast('Select an image first', 'warn'); return; }
+      ['convert', 'upload', 'dct', 'done'].forEach(s => setPipe('dps', s, '', 'waiting'));
+      const ctx = { prefix: 'dps', log };
+      const step = (name, label, fn) => runStep(ctx, name, label, fn);
+
+      try {
+        addLog(log, 'info', `Converting to ${w}×${h} PGM…`);
+        const pgmBlob = await step('convert', 'converting…', () => convertToPgm(dctImage, w, h));
+        addLog(log, 'ok', 'Converted → ' + fmtBytes(pgmBlob.size)); setProgress('dct-progress-bar', 33);
+
+        addLog(log, 'info', 'Uploading as ' + outName + '…');
+        await step('upload', 'uploading…', async () => {
+          const x = await espPut('/files/' + outName, pgmBlob, pct => { setProgress('dct-progress-bar', 33 + pct * 33); setPipe('dps', 'upload', 'active', Math.round(pct * 100) + '%'); });
+          if (x.status !== 200) throw new Error('HTTP ' + x.status + ': ' + x.responseText);
+          addLog(log, 'ok', x.responseText.trim()); setProgress('dct-progress-bar', 66);
+        });
+
+        const dctName = outName.replace(/\.pgm$/i, '.dct');
+        addLog(log, 'info', 'Triggering DCT…');
+        await step('dct', 'processing…', async () => {
+          const r = await esp.dct(outName, dctName), txt = await r.text();
+          if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+          txt.trim().split('\n').slice(0, 3).forEach(l => addLog(log, 'ok', l));
+          setProgress('dct-progress-bar', 100);
+        });
+
+        setPipe('dps', 'done', 'done', '✓'); toast('Pipeline complete!', 'ok'); fetchFileList();
+      } catch (e) { /* runStep handled UI */ }
+    }
+    async function runManualDct() {
+      const inp = document.getElementById('mdct-in').value.trim(), out = document.getElementById('mdct-out').value.trim(), log = document.getElementById('mdct-log');
+      if (!inp) { toast('Enter input filename', 'warn'); return; }
+      try { const r = await esp.dct(inp, out || undefined), txt = await r.text(); if (!r.ok) throw new Error(txt); txt.trim().split('\n').forEach(l => addLog(log, 'ok', l)); toast('DCT done', 'ok'); fetchFileList(); }
+      catch (e) { addLog(log, 'err', e.message); toast('DCT failed', 'err'); }
+    }
+    async function runManualIdct() {
+      const inp = document.getElementById('midct-in').value.trim(), out = document.getElementById('midct-out').value.trim(), log = document.getElementById('midct-log');
+      if (!inp) { toast('Enter input filename', 'warn'); return; }
+      try { const r = await esp.idct(inp, out || undefined), txt = await r.text(); if (!r.ok) throw new Error(txt); txt.trim().split('\n').forEach(l => addLog(log, 'ok', l)); toast('IDCT done', 'ok'); fetchFileList(); }
+      catch (e) { addLog(log, 'err', e.message); toast('IDCT failed', 'err'); }
+    }
+    async function runManualEmbed() {
+      const inp = document.getElementById('membed-in').value.trim();
+      const wmText = getWatermarkText();
+      const seed = parseInt(document.getElementById('membed-seed').value) || 42;
+      const outVal = document.getElementById('membed-out').value.trim();
+      const out = outVal || inp.replace(/\.dct$/i, '_wm.dct');
+      const log = document.getElementById('membed-log');
+      if (!inp) { toast('Enter input DCT filename', 'warn'); return; }
+      if (!wmText.trim()) { toast('Enter watermark text', 'warn'); return; }
+      log.innerHTML = '';
+      const wmBits = textToBits(wmText);
+      addLog(log, 'info', `Encoding "${wmText}" (${wmBits.length} bits) seed=${seed}…`);
+      let parityBits;
+      try {
+        const r = await esp.encode(wmBits, seed), txt = await r.text();
+        if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+        parityBits = parseEspResponse(txt).pbits;
+        if (!parityBits) throw new Error('No pbits: ' + txt);
+        addLog(log, 'ok', 'Encoded → ' + parityBits.length + ' parity bits');
+      } catch (e) { addLog(log, 'err', e.message); toast('Encode failed', 'err'); return; }
+      addLog(log, 'info', 'Embedding into ' + inp + ' → ' + out + '…');
+      try {
+        const r = await esp.embed(inp, parityBits, out), txt = await r.text();
+        if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + txt);
+        txt.trim().split('\n').slice(0, 3).forEach(l => addLog(log, 'ok', l));
+        toast('Embed done', 'ok'); fetchFileList();
+      } catch (e) { addLog(log, 'err', e.message); toast('Embed failed', 'err'); }
+    }
+    // ── File manager ───────────────────────────────────────────────────────────
+    async function fetchFileList() {
+      try {
+        const r = await espGet('/files'), txt = await r.text(); renderFileList(txt);
+        const m = txt.match(/free=(\d+)/); if (m) updateStorage(parseInt(m[1]));
+      } catch (e) { document.getElementById('file-list-wrap').innerHTML = `<div style="padding:20px;color:var(--danger);font-size:13px;">Error: ${e.message}</div>`; }
+    }
+    function renderFileList(txt) {
+      const lines = txt.trim().split('\n').filter(l => l.includes(' ') && !l.startsWith('free='));
+      const wrap = document.getElementById('file-list-wrap');
+      if (!lines.length || txt.startsWith('No files')) { wrap.innerHTML = '<div style="padding:30px;text-align:center;color:var(--muted);font-size:13px;">No files on ESP32</div>'; return; }
+      let html = '<table class="file-table"><thead><tr><th>File</th><th>Size</th><th>Type</th><th></th></tr></thead><tbody>';
+      for (const l of lines) {
+        const parts = l.trim().split(/\s+/), name = parts[0], size = parseInt(parts[1]) || 0, ext = name.split('.').pop().toLowerCase();
+        html += `<tr><td><span class="fname">${name}</span></td><td><span class="fsize">${fmtBytes(size)}</span></td><td><span class="tag tag-${ext === 'pgm' ? 'pgm' : ext === 'dct' ? 'dct' : 'other'}">${ext}</span></td><td><div class="actions"><button class="btn sm" onclick="downloadFile('${name}')">↓</button><button class="btn sm danger" onclick="deleteFile('${name}')">×</button></div></td></tr>`;
+      }
+      wrap.innerHTML = html + '</tbody></table>';
+    }
+    async function downloadFile(name) {
+      try { const r = await espGet('/files/' + name); if (!r.ok) throw new Error('HTTP ' + r.status); const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click(); toast('Downloaded ' + name, 'ok'); }
+      catch (e) { toast('Download failed: ' + e.message, 'err'); }
+    }
+    async function deleteFile(name) {
+      if (!confirm('Delete ' + name + '?')) return;
+      try { const r = await espGet('/remove?file=' + name); if (!r.ok) throw new Error('HTTP ' + r.status); toast('Deleted ' + name, 'ok'); fetchFileList(); }
+      catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+    }
+    async function confirmFormat() {
+      if (!confirm('Format SPIFFS? Deletes ALL files on the ESP32.')) return;
+      try { const r = await espGet('/format'), txt = await r.text(); toast('SPIFFS formatted', 'ok'); fetchFileList(); const m = txt.match(/free=(\d+)/); if (m) updateStorage(parseInt(m[1])); }
+      catch (e) { toast('Format failed: ' + e.message, 'err'); }
+    }
+
+    // ── Settings ───────────────────────────────────────────────────────────────
+    function saveSettings() {
+      const h = document.getElementById('s-host').value.trim(), p = document.getElementById('s-port').value.trim();
+      document.getElementById('esp-host').value = h; document.getElementById('esp-port').value = p;
+      localStorage.setItem('esp-host', h); localStorage.setItem('esp-port', p);
+      localStorage.setItem('esp-timeout', document.getElementById('s-timeout').value);
+      toast('Saved', 'ok'); checkHealth();
+    }
+    function saveImageDefaults() {
+      const w = document.getElementById('s-width').value, h = document.getElementById('s-height').value;
+      localStorage.setItem('def-width', w); localStorage.setItem('def-height', h);
+      ['embed-w', 'dct-out-w', 'extract-w'].forEach(id => document.getElementById(id).value = w);
+      ['embed-h', 'dct-out-h', 'extract-h'].forEach(id => document.getElementById(id).value = h);
+      syncEmbedMagick(); syncDctMagick(); updateCapacity(); toast('Defaults saved', 'ok');
+    }
+
+    // ── Image conversion ───────────────────────────────────────────────────────
+    function convertToPgm(file, w, h) {
+      return new Promise((res, rej) => {
+        const img = new Image(), url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d'); ctx.filter = 'grayscale(1)'; ctx.drawImage(img, 0, 0, w, h);
+          const id = ctx.getImageData(0, 0, w, h), pixels = new Uint8Array(w * h);
+          for (let i = 0; i < pixels.length; i++) pixels[i] = Math.round(0.299 * id.data[i * 4] + 0.587 * id.data[i * 4 + 1] + 0.114 * id.data[i * 4 + 2]);
+          const hdr = new TextEncoder().encode(`P5\n${w} ${h}\n255\n`);
+          const pgm = new Uint8Array(hdr.length + pixels.length); pgm.set(hdr); pgm.set(pixels, hdr.length);
+          res(new Blob([pgm]));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Failed to load image')); };
+        img.src = url;
+      });
+    }
+
+    // ── Drag & drop ────────────────────────────────────────────────────────────
+    function setupDragDrop() {
+      [['dropzone-embed', f => handleEmbedImage(f)],
+      ['dropzone-extract', f => handleExtractImage(f)],
+      ['dropzone-dct', f => handleDctImage(f)],
+      ['dropzone-dct-vid', f => handleDctVideo(f)],
+      ['dropzone-vid-embed', f => handleVidEmbedVideo(f)],
+      ['dropzone-vid-extract', f => handleVidExtractVideo(f)]
+      ].forEach(([id, fn]) => {
+        const dz = document.getElementById(id); if (!dz) return;
+        dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+        dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+        dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) fn(f); });
+      });
+    }
+
+    // ── Helpers ────────────────────────────────────────────────────────────────
+    function setPipe(prefix, step, state, status) {
+      const el = document.getElementById(prefix + '-' + step), sl = document.getElementById(prefix + '-' + step + '-s');
+      if (el) el.className = 'ps' + (state ? ' ' + state : '');
+      if (sl) sl.textContent = status;
+    }
+    function setProgress(barId, pct) { document.getElementById(barId).style.width = pct + '%'; }
+    function fmtBytes(b) { if (b < 1024) return b + 'B'; if (b < 1048576) return (b / 1024).toFixed(1) + 'KB'; return (b / 1048576).toFixed(2) + 'MB'; }
+    function addLog(el, type, msg) { const d = document.createElement('div'); d.className = 'log-line ' + type; d.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${msg}`; el.appendChild(d); el.scrollTop = el.scrollHeight; }
+    function toast(msg, type = 'ok') { const t = document.getElementById('toast'), item = document.createElement('div'); item.className = 'toast-item ' + type; item.innerHTML = `<span>${type === 'ok' ? '✓' : type === 'err' ? '✗' : '!'}</span><span>${msg}</span>`; t.appendChild(item); setTimeout(() => item.remove(), 3200); }
+
+    // ══════════════════════════════════════════════════════════════════════════════
+    // VIDEO WATERMARK — shared helpers
+    // ══════════════════════════════════════════════════════════════════════════════
+
+    // Capture a single video frame as a grayscale PGM Blob
+    function captureFramePgm(videoEl, w, h) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(1)';
+      ctx.drawImage(videoEl, 0, 0, w, h);
+      const id = ctx.getImageData(0, 0, w, h);
+      const pixels = new Uint8Array(w * h);
+      for (let i = 0; i < pixels.length; i++)
+        pixels[i] = Math.round(0.299 * id.data[i * 4] + 0.587 * id.data[i * 4 + 1] + 0.114 * id.data[i * 4 + 2]);
+      const hdr = new TextEncoder().encode(`P5\n${w} ${h}\n255\n`);
+      const pgm = new Uint8Array(hdr.length + pixels.length);
+      pgm.set(hdr); pgm.set(pixels, hdr.length);
+      return new Blob([pgm]);
+    }
+
+    // Seek video to a timestamp and wait for seeked event
+    function seekVideo(videoEl, time) {
+      return new Promise((resolve, reject) => {
+        if (!Number.isFinite(time)) { resolve(); return; }
+        const duration = Number.isFinite(videoEl.duration) ? videoEl.duration : 0;
+        const maxTime = duration > 0 ? Math.max(0, duration - 0.001) : time;
+        const target = Math.max(0, Math.min(time, maxTime));
+        const closeEnough = () => Math.abs(videoEl.currentTime - target) <= 0.05;
+        if (closeEnough()) { resolve(); return; }
+
+        let finished = false;
+        let pollId = 0;
+        let timeoutId = 0;
+        const cleanup = () => {
+          videoEl.removeEventListener('seeked', onSeeked);
+          videoEl.removeEventListener('error', onError);
+          if (pollId) clearInterval(pollId);
+          if (timeoutId) clearTimeout(timeoutId);
+        };
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          // One rAF gives the browser a paint cycle to push the decoded frame
+          // into the video element's render buffer before drawImage reads it.
+          requestAnimationFrame(() => resolve());
+        };
+        const fail = (msg) => {
+          if (finished) return;
+          finished = true;
+          cleanup();
+          reject(new Error(msg));
+        };
+        const onSeeked = () => done();
+        const onError = () => fail('Video seek failed');
+
+        videoEl.addEventListener('seeked', onSeeked);
+        videoEl.addEventListener('error', onError, { once: true });
+        pollId = setInterval(() => { if (closeEnough()) done(); }, 40);
+        timeoutId = setTimeout(() => {
+          if (closeEnough()) done();
+          else fail(`Video seek timeout at t=${target.toFixed(3)}s`);
+        }, 5000);
+
+        try {
+          videoEl.currentTime = target;
+        } catch (_) {
+          fail('Video seek assignment failed');
+        }
+      });
+    }
+
+    // Draw a thumbnail of a canvas into the thumbs grid
+    function addThumb(gridEl, canvas, label) {
+      const wrap = document.createElement('div'); wrap.className = 'frame-thumb';
+      const tc = document.createElement('canvas');
+      tc.width = 130; tc.height = Math.round(130 * canvas.height / canvas.width);
+      tc.getContext('2d').drawImage(canvas, 0, 0, tc.width, tc.height);
+      const lbl = document.createElement('div'); lbl.className = 'frame-thumb-lbl'; lbl.textContent = label;
+      wrap.appendChild(tc); wrap.appendChild(lbl); gridEl.appendChild(wrap);
+    }
+
+    // Minimal ZIP builder (stored, no compression) — no dependencies needed
+    function buildZip(files) {
+      // files: [{name, data: Uint8Array}]
+      const enc = s => new TextEncoder().encode(s);
+      const u32le = n => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
+      const u16le = n => { const b = new Uint8Array(2); new DataView(b.buffer).setUint16(0, n, true); return b; };
+      const crc32 = data => {
+        let c = 0xFFFFFFFF;
+        const t = [];
+        for (let i = 0; i < 256; i++) { let n = i; for (let j = 0; j < 8; j++)n = n & 1 ? (n >>> 1) ^ 0xEDB88320 : (n >>> 1); t[i] = n; }
+        for (let i = 0; i < data.length; i++) c = (c >>> 8) ^ t[(c ^ data[i]) & 0xFF];
+        return (c ^ 0xFFFFFFFF) >>> 0;
+      };
+      const localHeaders = [], centralDir = [];
+      let offset = 0;
+      for (const f of files) {
+        const nameBytes = enc(f.name);
+        const crc = crc32(f.data);
+        const localHeader = new Uint8Array([
+          0x50, 0x4B, 0x03, 0x04,   // sig
+          0x14, 0x00,             // version 20
+          0x00, 0x00,             // flags
+          0x00, 0x00,             // method: stored
+          0x00, 0x00, 0x00, 0x00,   // mod time/date
+          ...u32le(crc),
+          ...u32le(f.data.length),
+          ...u32le(f.data.length),
+          ...u16le(nameBytes.length),
+          0x00, 0x00,             // extra len
+          ...nameBytes
+        ]);
+        localHeaders.push({ header: localHeader, data: f.data, nameBytes, crc, size: f.data.length, offset });
+        const centralEntry = new Uint8Array([
+          0x50, 0x4B, 0x01, 0x02,  // sig
+          0x14, 0x00,            // version made
+          0x14, 0x00,            // version needed
+          0x00, 0x00,            // flags
+          0x00, 0x00,            // method: stored
+          0x00, 0x00, 0x00, 0x00,  // mod time/date
+          ...u32le(crc),
+          ...u32le(f.data.length),
+          ...u32le(f.data.length),
+          ...u16le(nameBytes.length),
+          0x00, 0x00,            // extra
+          0x00, 0x00,            // comment
+          0x00, 0x00,            // disk start
+          0x00, 0x00,            // int attr
+          0x00, 0x00, 0x00, 0x00,  // ext attr
+          ...u32le(offset),
+          ...nameBytes
+        ]);
+        centralDir.push(centralEntry);
+        offset += localHeader.length + f.data.length;
+      }
+      const cdOffset = offset;
+      const cdSize = centralDir.reduce((s, e) => s + e.length, 0);
+      const eocd = new Uint8Array([
+        0x50, 0x4B, 0x05, 0x06,
+        0x00, 0x00, 0x00, 0x00,
+        ...u16le(files.length), ...u16le(files.length),
+        ...u32le(cdSize),
+        ...u32le(cdOffset),
+        0x00, 0x00
+      ]);
+      const parts = [];
+      for (const f of localHeaders) { parts.push(f.header); parts.push(f.data); }
+      for (const e of centralDir) parts.push(e);
+      parts.push(eocd);
+      const total = parts.reduce((s, p) => s + p.length, 0);
+      const out = new Uint8Array(total); let pos = 0;
+      for (const p of parts) { out.set(p, pos); pos += p.length; }
+      return out;
+    }
+
+    // ── Embed / Extract input mode switchers ──────────────────────────────────
+    let embedInputMode = 'image';
+    let extractInputMode = 'image';
+
+    function setEmbedInputMode(mode) {
+      embedInputMode = mode;
+      document.getElementById('embed-mode-img').classList.toggle('active', mode === 'image');
+      document.getElementById('embed-mode-vid').classList.toggle('active', mode === 'video');
+      document.getElementById('embed-image-section').style.display = mode === 'image' ? '' : 'none';
+      document.getElementById('embed-video-section').style.display = mode === 'video' ? '' : 'none';
+      document.getElementById('embed-img-pipeline-wrap').style.display = mode === 'image' ? '' : 'none';
+      document.getElementById('embed-vid-pipeline-wrap').style.display = mode === 'video' ? '' : 'none';
+      document.getElementById('embed-img-capacity').style.display = mode === 'image' ? '' : 'none';
+      document.getElementById('ve-seed-mirror-row').style.display = mode === 'video' ? '' : 'none';
+      document.getElementById('embed-run-btn').textContent = mode === 'image' ? 'run pipeline' : 'run video pipeline';
+      updateEmbedWmModeUi();
+      updateCapacity();
+    }
+
+    function setExtractInputMode(mode) {
+      extractInputMode = mode;
+      document.getElementById('extract-mode-img').classList.toggle('active', mode === 'image');
+      document.getElementById('extract-mode-vid').classList.toggle('active', mode === 'video');
+      document.getElementById('extract-image-section').style.display = mode === 'image' ? '' : 'none';
+      document.getElementById('extract-video-section').style.display = mode === 'video' ? '' : 'none';
+      document.getElementById('extract-img-pipeline-wrap').style.display = mode === 'image' ? '' : 'none';
+      document.getElementById('extract-vid-pipeline-wrap').style.display = mode === 'video' ? '' : 'none';
+      document.getElementById('extract-run-btn').textContent = mode === 'image' ? 'run extract' : 'run video extract';
+    }
+
+    function runEmbedDispatch() {
+      if (embedInputMode === 'image') runEmbedPipeline(); else runVideoEmbedPipeline();
+    }
+    function runExtractDispatch() {
+      if (extractInputMode === 'image') runExtractPipeline(); else runVideoExtractPipeline();
+    }
+
+    // ── VIDEO EMBED ────────────────────────────────────────────────────────────
+    let veVideo = null, veVideoFile = null, veAbort = false;
+    let veWatermarkedFrames = [];
+    let veOutputBlob = null;
+    let veOutputWidth = 0, veOutputHeight = 0;
+
+    function handleVidEmbedVideo(file) {
+      if (!file) return;
+      veVideoFile = file;
+      veWatermarkedFrames = [];
+      veOutputBlob = null;
+      veVideo = document.createElement('video');
+      veVideo.src = URL.createObjectURL(file);
+      veVideo.muted = true; veVideo.preload = 'auto';
+      veVideo.onloadedmetadata = () => {
+        const interval = parseFloat(document.getElementById('ve-interval').value) || 1;
+        const frames = Math.ceil(veVideo.duration / interval);
+        document.getElementById('vid-embed-info').style.display = '';
+        document.getElementById('ve-fname').textContent = file.name;
+        document.getElementById('ve-duration').textContent = Math.round(veVideo.duration) + 's';
+        document.getElementById('ve-frames').textContent = frames;
+        document.getElementById('ve-fsize').textContent = fmtBytes(file.size);
+        document.getElementById('ve-thumbs').innerHTML = '';
+        updateVePreview();
+      };
+    }
+    function updateVeFrameCount() {
+      if (!veVideo || !veVideo.duration) return;
+      const interval = parseFloat(document.getElementById('ve-interval').value) || 1;
+      document.getElementById('ve-frames').textContent = Math.ceil(veVideo.duration / interval);
+    }
+    function updateVePreview() {
+      const text = document.getElementById('ve-wm-text').value || 'WM';
+      const fmt = document.getElementById('ve-fmt').value || '{text}:F{frame}';
+      document.getElementById('ve-fmt-preview').textContent = fmt.replace('{text}', text).replace('{frame}', '00');
+    }
+    function abortVideoEmbed() { veAbort = true; toast('Aborting…', 'warn'); }
+
+    async function runVideoEmbedPipeline() {
+      if (!veVideo) { toast('Select a video first', 'warn'); return; }
+      const text = document.getElementById('ve-wm-text').value || 'WM';
+      const fmt = document.getElementById('ve-fmt').value || '{text}:F{frame}';
+      const seed = parseInt(document.getElementById('ve-seed').value) || 42;
+      const interval = parseFloat(document.getElementById('ve-interval').value) || 1;
+      const w = parseInt(document.getElementById('ve-w').value) || 320;
+      const h = parseInt(document.getElementById('ve-h').value) || 180;
+      const log = document.getElementById('ve-log');
+
+      const times = [];
+      for (let t = 0; t < veVideo.duration; t += interval) times.push(parseFloat(t.toFixed(3)));
+
+      veAbort = false;
+      veWatermarkedFrames = [];
+      veOutputBlob = null;
+      veOutputWidth = w;
+      veOutputHeight = h;
+      document.getElementById('ve-pipeline-card').style.display = '';
+      scrollToCard('ve-pipeline-card');
+      document.getElementById('ve-download-row').style.display = 'none';
+      document.getElementById('ve-video-info').textContent = '';
+      log.innerHTML = ''; setProgress('ve-progress-bar', 0);
+      document.getElementById('ve-abort-btn').disabled = false;
+
+      addLog(log, 'info', `Starting: ${times.length} frames, ${w}×${h}, seed=${seed}`);
+
+      const frameStatusEl = document.getElementById('ve-frame-status');
+
+      await processVideoFrames(veVideo, times, () => veAbort, log, 've-progress-bar', async (i, t) => {
+        const pgmName = `frame_${String(i).padStart(4, '0')}.pgm`;
+        const dctName = pgmName.replace('.pgm', '.dct');
+        const wmDctName = pgmName.replace('.pgm', '_wm.dct');
+        const outPgmName = pgmName.replace('.pgm', '_wm.pgm');
+        const wmText = fmt.replace('{text}', text).replace('{frame}', String(i).padStart(2, '0'));
+
+        frameStatusEl.textContent = `Frame ${i + 1}/${times.length} (t=${t}s): "${wmText}"`;
+        addLog(log, 'info', `Frame ${i}: t=${t}s | watermark="${wmText}"`);
+
+        try {
+          await seekVideo(veVideo, t);
+          const pgmBlob = captureFramePgm(veVideo, w, h);
+
+          const xu = await espPut('/files/' + pgmName, pgmBlob);
+          if (xu.status !== 200) throw new Error('Upload HTTP ' + xu.status);
+
+          const rd = await esp.dct(pgmName, dctName), rdTxt = await rd.text();
+          if (!rd.ok) throw new Error('DCT HTTP ' + rd.status + ': ' + rdTxt);
+
+          const wmBits = textToBits(wmText);
+          const re = await esp.encode(wmBits, seed), reTxt = await re.text();
+          if (!re.ok) throw new Error('Encode HTTP ' + re.status);
+          const parityBits = parseEspResponse(reTxt).pbits;
+          if (!parityBits) throw new Error('no pbits');
+
+          const rem = await esp.embed(dctName, parityBits, wmDctName), remTxt = await rem.text();
+          if (!rem.ok) throw new Error('Embed HTTP ' + rem.status + ': ' + remTxt);
+
+          const ri = await esp.idct(wmDctName, outPgmName), riTxt = await ri.text();
+          if (!ri.ok) throw new Error('IDCT HTTP ' + ri.status + ': ' + riTxt);
+
+          const dl = await espGet('/files/' + outPgmName);
+          if (!dl.ok) throw new Error('Download HTTP ' + dl.status);
+          const buf = new Uint8Array(await dl.arrayBuffer());
+          veWatermarkedFrames.push({ index: i, time: t, data: buf });
+          addLog(log, 'ok', `Frame ${i} done → ${outPgmName} (${fmtBytes(buf.length)})`);
+        } catch (e) {
+          addLog(log, 'err', `Frame ${i} failed: ` + e.message);
+        } finally {
+          await esp.remove(pgmName, dctName, wmDctName, outPgmName);
+        }
+      });
+
+      document.getElementById('ve-abort-btn').disabled = true;
+      const done = veWatermarkedFrames.length;
+      addLog(log, done > 0 ? 'ok' : 'warn', `Done. ${done}/${times.length} frames watermarked.`);
+      if (done > 0) {
+        document.getElementById('ve-download-row').style.display = '';
+        document.getElementById('ve-video-info').textContent = `${done} frames ready — download will render full video`;
+        toast(`${done} frames watermarked!`, 'ok');
+      } else {
+        toast('No frames completed', 'err');
+      }
+      fetchFileList();
+    }
+
+    // ── VIDEO EXTRACT ─────────────────────────────────────────────────────────
+    let vxVideo = null, vxAbort = false;
+
+    function handleVidExtractVideo(file) {
+      if (!file) return;
+      vxVideo = document.createElement('video');
+      vxVideo.src = URL.createObjectURL(file);
+      vxVideo.muted = true; vxVideo.preload = 'auto';
+      vxVideo.onloadedmetadata = () => {
+        const interval = parseFloat(document.getElementById('vx-interval').value) || 1;
+        const frames = Math.ceil(vxVideo.duration / interval);
+        document.getElementById('vid-extract-info').style.display = '';
+        document.getElementById('vx-fname').textContent = file.name;
+        document.getElementById('vx-duration').textContent = Math.round(vxVideo.duration) + 's';
+        document.getElementById('vx-frames').textContent = frames;
+        document.getElementById('vx-fsize').textContent = fmtBytes(file.size);
+        if (vxVideo.videoWidth > 0 && vxVideo.videoHeight > 0) {
+          document.getElementById('vx-w').value = vxVideo.videoWidth;
+          document.getElementById('vx-h').value = vxVideo.videoHeight;
+        }
+      };
+    }
+    function abortVideoExtract() { vxAbort = true; toast('Aborting…', 'warn'); }
+
+    async function runVideoExtractPipeline() {
+      if (!vxVideo) { toast('Select a video first', 'warn'); return; }
+      const seed = parseInt(document.getElementById('vx-seed').value) || 42;
+      const interval = parseFloat(document.getElementById('vx-interval').value) || 1;
+      const w = parseInt(document.getElementById('vx-w').value) || 320;
+      const h = parseInt(document.getElementById('vx-h').value) || 180;
+      const bitCountIn = document.getElementById('vx-bitcount').value.trim();
+      const wmBitCount = bitCountIn ? getExtractBitCount(bitCountIn) : 48;
+      const log = document.getElementById('vx-log');
+      const tbody = document.getElementById('vx-results-body');
+
+      const times = [];
+      for (let t = 0; t < vxVideo.duration; t += interval) times.push(parseFloat(t.toFixed(3)));
+
+      vxAbort = false;
+      document.getElementById('vx-pipeline-card').style.display = '';
+      scrollToCard('vx-pipeline-card');
+      document.getElementById('vx-results-card').style.display = 'none';
+      document.getElementById('vx-abort-btn').disabled = false;
+      log.innerHTML = ''; tbody.innerHTML = ''; setProgress('vx-progress-bar', 0);
+
+      addLog(log, 'info', `Starting: ${times.length} frames, ${w}×${h}, seed=${seed}, wmBits=${wmBitCount}`);
+
+      const results = [];
+      const frameStatusEl = document.getElementById('vx-frame-status');
+
+      await processVideoFrames(vxVideo, times, () => vxAbort, log, 'vx-progress-bar', async (i, t) => {
+        const pgmName = `vx_frame_${String(i).padStart(4, '0')}.pgm`;
+        const dctName = pgmName.replace('.pgm', '.dct');
+
+        frameStatusEl.textContent = `Frame ${i + 1}/${times.length} (t=${t}s)…`;
+
+        let recovered = '', status = 'error';
+        try {
+          await seekVideo(vxVideo, t);
+          const pgmBlob = captureFramePgm(vxVideo, w, h);
+
+          const xu = await espPut('/files/' + pgmName, pgmBlob);
+          if (xu.status !== 200) throw new Error('Upload ' + xu.status);
+
+          const rd = await esp.dct(pgmName, dctName), rdTxt = await rd.text();
+          if (!rd.ok) throw new Error('DCT ' + rdTxt);
+
+          const rx = await esp.extract(dctName, wmBitCount), rxTxt = await rx.text();
+          if (!rx.ok) throw new Error('Extract ' + rxTxt);
+          const parityBits = parseEspResponse(rxTxt).pbits;
+          if (!parityBits) throw new Error('no pbits');
+
+          const rdc = await esp.decode(parityBits, wmBitCount, seed), rdcTxt = await rdc.text();
+          if (!rdc.ok) throw new Error('Decode ' + rdcTxt);
+          const decodedBits = parseEspResponse(rdcTxt).bits;
+          if (!decodedBits) throw new Error('no bits');
+
+          recovered = bitsToText(decodedBits).replace(/\0/g, '').trim();
+          status = 'ok';
+          addLog(log, 'ok', `Frame ${i}: "${recovered}"`);
+        } catch (e) {
+          addLog(log, 'err', `Frame ${i}: ` + e.message);
+        } finally {
+          await esp.remove(pgmName, dctName);
+        }
+
+        results.push({ frame: i, time: t, text: recovered, status });
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><span class="fname">${i}</span></td><td><span class="fsize">${t}s</span></td><td style="font-family:var(--mono);font-size:12px;">${recovered || '<span style="color:var(--danger)">—</span>'}</td><td><span class="tag ${status === 'ok' ? 'tag-pgm' : 'tag-other'}">${status}</span></td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('vx-abort-btn').disabled = true;
+      document.getElementById('vx-results-card').style.display = '';
+
+      const ok = results.filter(r => r.status === 'ok').length;
+      document.getElementById('vx-summary').textContent = `${ok}/${results.length} frames decoded successfully`;
+      toast(`Extracted ${ok}/${results.length} frames`, 'ok');
+      fetchFileList();
+
+      window._vxResults = results;
+    }
+
+    function copyVxResults() {
+      const results = window._vxResults || [];
+      const csv = 'frame,time_s,watermark,status\n' + results.map(r => `${r.frame},${r.time},"${r.text}",${r.status}`).join('\n');
+      navigator.clipboard.writeText(csv).then(() => toast('Copied CSV!', 'ok')).catch(() => toast('Copy failed', 'err'));
+    }
+
+    function parsePgmToImageData(pgmData) {
+      const isWhitespace = c => c === 9 || c === 10 || c === 13 || c === 32;
+      let i = 0;
+      const nextToken = () => {
+        while (i < pgmData.length) {
+          const c = pgmData[i];
+          if (c === 35) {
+            while (i < pgmData.length && pgmData[i] !== 10) i++;
+            continue;
+          }
+          if (isWhitespace(c)) { i++; continue; }
+          break;
+        }
+        const start = i;
+        while (i < pgmData.length && !isWhitespace(pgmData[i])) i++;
+        if (start === i) return null;
+        return new TextDecoder().decode(pgmData.slice(start, i));
+      };
+
+      const magic = nextToken();
+      const wText = nextToken();
+      const hText = nextToken();
+      const maxText = nextToken();
+      if (magic !== 'P5' || !wText || !hText || !maxText) throw new Error('Invalid PGM header');
+      const w = parseInt(wText, 10), h = parseInt(hText, 10), maxV = parseInt(maxText, 10);
+      if (!(w > 0 && h > 0 && maxV === 255)) throw new Error('Unsupported PGM format');
+
+      while (i < pgmData.length && isWhitespace(pgmData[i])) i++;
+      const needed = w * h;
+      if (pgmData.length - i < needed) throw new Error('PGM data truncated');
+      const gray = pgmData.slice(i, i + needed);
+      const rgba = new Uint8ClampedArray(needed * 4);
+      for (let p = 0, o = 0; p < needed; p++, o += 4) {
+        const v = gray[p];
+        rgba[o] = v; rgba[o + 1] = v; rgba[o + 2] = v; rgba[o + 3] = 255;
+      }
+      return new ImageData(rgba, w, h);
+    }
+
+    async function fixWebmDuration(blob, recordedMs, speedFactor = 1) {
+      if (!isFinite(recordedMs) || recordedMs <= 0) return blob;
+      let bytes = new Uint8Array(await blob.arrayBuffer());
+
+      // 1. Patch TimecodeScale (ID: 2A D7 B1).
+      // Chrome encodes it as 3-byte value (size vint 0x83), not 4-byte.
+      // Multiplying by speedFactor stretches timestamps so sped-up video plays at real speed.
+      if (speedFactor > 1) {
+        for (let i = 0; i < bytes.length - 6; i++) {
+          if (bytes[i] === 0x2A && bytes[i + 1] === 0xD7 && bytes[i + 2] === 0xB1) {
+            const sv = bytes[i + 3]; // size vint
+            const valLen = sv & ~(sv & -sv); // bytes after clearing the leading-1 marker
+            // handle both 0x83 (3-byte) and 0x84 (4-byte) encodings
+            if (sv === 0x83) {
+              const v = (bytes[i + 4] << 16) | (bytes[i + 5] << 8) | bytes[i + 6];
+              const nv = Math.round(v * speedFactor);
+              bytes[i + 4] = (nv >> 16) & 0xFF;
+              bytes[i + 5] = (nv >> 8) & 0xFF;
+              bytes[i + 6] = nv & 0xFF;
+            } else if (sv === 0x84) {
+              const dv = new DataView(bytes.buffer, i + 4, 4);
+              dv.setUint32(0, Math.round(dv.getUint32(0, false) * speedFactor), false);
+            }
+            break;
+          }
+        }
+      }
+
+      // 2. Find the Info element (ID: 15 49 A9 66) and insert a Duration element.
+      // Chrome MediaRecorder omits Duration entirely — we must insert it, not patch it.
+      for (let i = 0; i < Math.min(bytes.length, 200000); i++) {
+        if (bytes[i] !== 0x15 || bytes[i + 1] !== 0x49 || bytes[i + 2] !== 0xA9 || bytes[i + 3] !== 0x66) continue;
+
+        const sizePos = i + 4;
+        const b0 = bytes[sizePos];
+        // Parse 1- or 2-byte VINT size
+        let sizeLen, infoSize;
+        if (b0 & 0x80) { sizeLen = 1; infoSize = b0 & 0x7F; }
+        else if (b0 & 0x40) { sizeLen = 2; infoSize = ((b0 & 0x3F) << 8) | bytes[sizePos + 1]; }
+        else break; // unusual, skip
+
+        const contentStart = sizePos + sizeLen;
+        const contentEnd = contentStart + infoSize;
+
+        // Check if Duration already exists inside Info
+        let existingDurPos = -1;
+        for (let j = contentStart; j < contentEnd - 2; j++) {
+          if (bytes[j] === 0x44 && bytes[j + 1] === 0x89 && bytes[j + 2] === 0x88) {
+            existingDurPos = j; break;
+          }
+        }
+
+        if (existingDurPos >= 0) {
+          // Patch in place
+          new DataView(bytes.buffer, existingDurPos + 3, 8).setFloat64(0, recordedMs, false);
+        } else {
+          // Insert: Duration element = [44 89 88] + [8-byte float64] = 11 bytes
+          const durEl = new Uint8Array(11);
+          durEl[0] = 0x44; durEl[1] = 0x89; durEl[2] = 0x88;
+          new DataView(durEl.buffer).setFloat64(3, recordedMs, false);
+
+          const newInfoSize = infoSize + 11;
+          // Build new size vint (must fit in same number of bytes)
+          const newSizeVint = new Uint8Array(sizeLen);
+          if (sizeLen === 1 && newInfoSize <= 0x7F) {
+            newSizeVint[0] = newInfoSize | 0x80;
+          } else if (sizeLen === 2 && newInfoSize <= 0x3FFF) {
+            newSizeVint[0] = ((newInfoSize >> 8) & 0x3F) | 0x40;
+            newSizeVint[1] = newInfoSize & 0xFF;
+          } else break; // overflow, skip
+
+          const out = new Uint8Array(bytes.length + 11);
+          out.set(bytes.subarray(0, sizePos));
+          out.set(newSizeVint, sizePos);
+          out.set(bytes.subarray(contentStart, contentEnd), sizePos + sizeLen);
+          out.set(durEl, sizePos + sizeLen + infoSize);
+          out.set(bytes.subarray(contentEnd), sizePos + sizeLen + infoSize + 11);
+          bytes = out;
+        }
+        break;
+      }
+
+      return new Blob([bytes.buffer], { type: blob.type });
+    }
+
+    // ── Minimal WebM muxer ────────────────────────────────────────────────────
+    // Writes a single VP8/VP9 video track with correct Duration in the header.
+    class MiniWebMWriter {
+      constructor(w, h, fps, codecId = 'V_VP9') {
+        this._w = w; this._h = h; this._fps = fps; this._codecId = codecId;
+        this._clusters = []; this._cur = null; this._curMs = 0; this._lastMs = 0;
+      }
+      _vint(n) {
+        if (n < 0x7F) return [n | 0x80];
+        if (n < 0x3FFF) return [(n >> 8) | 0x40, n & 0xFF];
+        if (n < 0x1FFFFF) return [(n >> 16) | 0x20, (n >> 8) & 0xFF, n & 0xFF];
+        return [(n >>> 24) | 0x10, (n >> 16) & 0xFF, (n >> 8) & 0xFF, n & 0xFF];
+      }
+      _cat(...aa) {
+        const t = aa.reduce((s, a) => s + a.length, 0);
+        const o = new Uint8Array(t); let p = 0;
+        for (const a of aa) { o.set(a, p); p += a.length; }
+        return o;
+      }
+      _el(id, data) {
+        return this._cat(new Uint8Array(id), new Uint8Array(this._vint(data.length)), data);
+      }
+      _u8(n) { return new Uint8Array([n]); }
+      _u16(n) { return new Uint8Array([n >> 8, n & 0xFF]); }
+      _u32(n) { return new Uint8Array([n >>> 24, (n >> 16) & 0xFF, (n >> 8) & 0xFF, n & 0xFF]); }
+      _f64(n) { const b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, n, false); return b; }
+      _str(s) { return new TextEncoder().encode(s); }
+
+      addFrame(data, tsMs, isKey) {
+        this._lastMs = tsMs;
+        if (!this._cur || (isKey && tsMs - this._curMs >= 5000)) {
+          if (this._cur) this._clusters.push(this._flushCluster());
+          this._curMs = tsMs; this._cur = [];
+        }
+        const rel = tsMs - this._curMs;
+        this._cur.push(this._el([0xA3], this._cat(
+          new Uint8Array([0x81, (rel >> 8) & 0xFF, rel & 0xFF, isKey ? 0x80 : 0x00]),
+          data
+        )));
+      }
+
+      _flushCluster() {
+        return this._el([0x1F, 0x43, 0xB6, 0x75],
+          this._cat(this._el([0xE7], this._u32(this._curMs)), ...this._cur));
+      }
+
+      finalize() {
+        if (this._cur?.length) this._clusters.push(this._flushCluster());
+        const durationMs = this._lastMs + 1000 / this._fps;
+
+        const ebml = this._el([0x1A, 0x45, 0xDF, 0xA3], this._cat(
+          this._el([0x42, 0x86], this._u8(1)),
+          this._el([0x42, 0xF7], this._u8(1)),
+          this._el([0x42, 0xF2], this._u8(4)),
+          this._el([0x42, 0xF3], this._u8(8)),
+          this._el([0x42, 0x82], this._str('webm')),
+          this._el([0x42, 0x87], this._u8(4)),
+          this._el([0x42, 0x85], this._u8(2))
+        ));
+
+        const info = this._el([0x15, 0x49, 0xA9, 0x66], this._cat(
+          this._el([0x2A, 0xD7, 0xB1], new Uint8Array([0x0F, 0x42, 0x40])), // TimecodeScale=1ms
+          this._el([0x44, 0x89], this._f64(durationMs)),                     // Duration
+          this._el([0x4D, 0x80], this._str('MiniWebM')),
+          this._el([0x57, 0x41], this._str('MiniWebM'))
+        ));
+
+        const tracks = this._el([0x16, 0x54, 0xAE, 0x6B], this._el([0xAE], this._cat(
+          this._el([0xD7], this._u8(1)),
+          this._el([0x73, 0xC5], this._u32(1)),
+          this._el([0x83], this._u8(1)),
+          this._el([0x9C], this._u8(0)),
+          this._el([0x86], this._str(this._codecId)),
+          this._el([0xE0], this._cat(
+            this._el([0xB0], this._u16(this._w)),
+            this._el([0xBA], this._u16(this._h))
+          ))
+        )));
+
+        // Segment with unknown size — no need to back-patch anything
+        return new Blob([
+          ebml,
+          new Uint8Array([0x18, 0x53, 0x80, 0x67, 0x01, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]),
+          info, tracks, ...this._clusters
+        ], { type: 'video/webm' });
+      }
+    }
+
+    async function renderVideoEmbedBlob(onProgress) {
+      if (!veVideoFile) throw new Error('Source video is missing');
+      if (!veWatermarkedFrames.length) throw new Error('No watermarked frames');
+
+      // Sorted replacement map: ms timestamp → ImageData
+      const repList = veWatermarkedFrames
+        .slice().sort((a, b) => a.time - b.time)
+        .map(f => ({ ms: Math.round(f.time * 1000), img: parsePgmToImageData(f.data) }));
+
+      const w = repList[0].img.width;
+      const h = repList[0].img.height;
+
+      // Load source into a hidden video element
+      const src = document.createElement('video');
+      src.muted = true; src.playsInline = true;
+      src.style.cssText = 'position:fixed;top:-9999px;width:1px;height:1px;';
+      document.body.appendChild(src);
+      const srcUrl = URL.createObjectURL(veVideoFile);
+      src.src = srcUrl;
+      await new Promise((res, rej) => { src.oncanplay = res; src.onerror = () => rej(new Error('Failed to load source video')); src.load(); });
+      const sourceDur = isFinite(src.duration) && src.duration > 0 ? src.duration : 0;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const cleanup = () => { URL.revokeObjectURL(srcUrl); src.parentNode?.removeChild(src); };
+
+      // ── WebCodecs path (Chrome 94+, Safari 16.4+) ───────────────────────────
+      const hasWebCodecs = typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined'
+        && typeof src.requestVideoFrameCallback === 'function';
+
+      if (hasWebCodecs) {
+        const vpCfg = { width: w, height: h, bitrate: 2_000_000, framerate: 30, latencyMode: 'quality' };
+        const vp9ok = (await VideoEncoder.isConfigSupported({ ...vpCfg, codec: 'vp09.00.41.08' })).supported;
+        const vp8ok = !vp9ok && (await VideoEncoder.isConfigSupported({ ...vpCfg, codec: 'vp8' })).supported;
+
+        if (vp9ok || vp8ok) {
+          const codec = vp9ok ? 'vp09.00.41.08' : 'vp8';
+          const codecId = vp9ok ? 'V_VP9' : 'V_VP8';
+          const fps = 30;
+          const muxer = new MiniWebMWriter(w, h, fps, codecId);
+          let encErr = null;
+          let frameNum = 0;
+
+          const encoder = new VideoEncoder({
+            output(chunk) {
+              const d = new Uint8Array(chunk.byteLength);
+              chunk.copyTo(d);
+              muxer.addFrame(d, Math.round(chunk.timestamp / 1000), chunk.type === 'key');
+            },
+            error(e) { encErr = e; }
+          });
+          encoder.configure({ ...vpCfg, codec });
+
+          let repIdx = 0;
+          try {
+            await new Promise((resolve, reject) => {
+              let done = false;
+              const finish = () => {
+                if (!done) { done = true; encErr ? reject(encErr) : resolve(); }
+              };
+              src.addEventListener('ended', finish, { once: true });
+
+              const onFrame = (_, meta) => {
+                if (encErr) { reject(encErr); return; }
+                const tsMs = Math.round(meta.mediaTime * 1000);
+
+                // Find the replacement for this timestamp (within ±200ms)
+                while (repIdx < repList.length && repList[repIdx].ms < tsMs - 200) repIdx++;
+                const rep = repList[repIdx];
+                const useWm = rep && Math.abs(rep.ms - tsMs) <= 200;
+
+                if (useWm) {
+                  ctx.filter = 'none';
+                  ctx.putImageData(rep.img, 0, 0);
+                } else {
+                  ctx.filter = 'grayscale(1)';
+                  ctx.drawImage(src, 0, 0, w, h);
+                }
+
+                const frame = new VideoFrame(canvas, {
+                  timestamp: tsMs * 1000,
+                  duration: Math.round(1_000_000 / fps)
+                });
+                encoder.encode(frame, { keyFrame: frameNum++ % 150 === 0 });
+                frame.close();
+
+                if (onProgress && sourceDur > 0) onProgress(meta.mediaTime / sourceDur);
+                if (src.ended) finish(); else src.requestVideoFrameCallback(onFrame);
+              };
+              src.requestVideoFrameCallback(onFrame);
+              src.playbackRate = 4;
+              src.play().catch(reject);
+            });
+            await encoder.flush();
+          } finally {
+            encoder.close();
+            cleanup();
+          }
+          if (frameNum === 0) throw new Error('No frames were captured — video format may not support requestVideoFrameCallback');
+          onProgress?.(1);
+          return muxer.finalize();
+        }
+      }
+
+      // ── MediaRecorder fallback (Safari, older browsers) ─────────────────────
+      const mimeType = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+        .find(t => MediaRecorder.isTypeSupported(t));
+      if (!mimeType) { cleanup(); throw new Error('No supported video codec found'); }
+
+      ctx.filter = 'grayscale(1)';
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      const rec = new MediaRecorder(new MediaStream([...stream.getVideoTracks()]),
+        { mimeType, videoBitsPerSecond: 4_000_000 });
+      rec.ondataavailable = e => { if (e.data?.size) chunks.push(e.data); };
+      const recDone = new Promise((res, rej) => {
+        rec.onstop = () => res(new Blob(chunks, { type: mimeType }));
+        rec.onerror = () => rej(new Error('Recorder failed'));
+      });
+
+      let repIdx = 0, holdUntil = -Infinity;
+      const drawLoop = () => {
+        if (src.ended || src.paused) return;
+        const now = performance.now(), tsMs = Math.round(src.currentTime * 1000);
+        while (repIdx < repList.length && repList[repIdx].ms <= tsMs) repIdx++;
+        const rep = repList[repIdx - 1];
+        if (rep && now < holdUntil) {
+          ctx.putImageData(rep.img, 0, 0);
+        } else {
+          if (rep && repList[repIdx - 1]?.ms <= tsMs) holdUntil = now + 25;
+          ctx.filter = 'grayscale(1)';
+          ctx.drawImage(src, 0, 0, w, h);
+        }
+        if (onProgress && sourceDur > 0) onProgress(src.currentTime / sourceDur);
+        requestAnimationFrame(drawLoop);
+      };
+
+      rec.start(200);
+      await src.play().catch(() => { cleanup(); throw new Error('Failed to play source video'); });
+      src.playbackRate = 8;
+      const t0 = performance.now();
+      drawLoop();
+      await new Promise((res, rej) => { src.onended = res; src.onerror = () => rej(new Error('Playback failed')); });
+      const recordedMs = performance.now() - t0;
+      const actualSpeed = sourceDur > 0 ? Math.max(1, sourceDur * 1000 / recordedMs) : 1;
+      onProgress?.(1);
+      await new Promise(r => setTimeout(r, 250));
+      rec.stop();
+      const blob = await recDone;
+      stream.getTracks().forEach(t => t.stop());
+      cleanup();
+      return fixWebmDuration(blob, recordedMs, actualSpeed);
+    }
+
+    async function downloadVideoEmbedResult() {
+      if (!veWatermarkedFrames.length) { toast('No watermarked frames ready', 'warn'); return; }
+      const btn = document.getElementById('ve-download-btn');
+      const info = document.getElementById('ve-video-info');
+      const prev = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'rendering…';
+      const bar = document.getElementById('ve-render-bar');
+      const wrap = document.getElementById('ve-render-progress-wrap');
+      try {
+        if (!veOutputBlob) {
+          info.textContent = '';
+          wrap.style.display = '';
+          bar.style.width = '0%';
+          veOutputBlob = await renderVideoEmbedBlob(p => { bar.style.width = Math.round(p * 100) + '%'; });
+          wrap.style.display = 'none';
+        }
+        const a = document.createElement('a');
+        const url = URL.createObjectURL(veOutputBlob);
+        a.href = url;
+        a.download = (veVideoFile?.name || 'watermarked_video').replace(/\.[^.]+$/, '') + '_wm.webm';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 20000);
+        info.textContent = `Ready (${fmtBytes(veOutputBlob.size)})`;
+        toast('Downloading watermarked video…', 'ok');
+      } catch (e) {
+        info.textContent = '';
+        toast('Video render failed: ' + e.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prev;
+      }
+    }
+  </script>
+</body>
+
+</html>
